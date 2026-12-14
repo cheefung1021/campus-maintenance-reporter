@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+{% set hall = photo('hall') %}
+<div class="split split--login">
+  <div>
+    <div class="page-head">
+      <h1>Staff sign in</h1>
+      <p class="lead">See every report and its photo, and move each one from Open to Resolved.</p>
+    </div>
+    <form method="post" action="{{ url_for('staff.login') }}" class="form panel" novalidate>
+      {% if error %}<p class="form__status" role="status">{{ error }}</p>{% endif %}
+      <div class="field">
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" value="{{ username }}" {% if error %}aria-invalid="true"{% endif %}>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" {% if error %}aria-invalid="true"{% endif %}>
+      </div>
+      <button type="submit" class="btn btn--primary btn--block">Sign in</button>
+    </form>
+  </div>
+  <figure class="side-photo">
+    <img src="{{ hall.src }}" alt="{{ hall.alt }}" width="1600" height="1067" loading="lazy">
+  </figure>
+</div>
+{% endblock %}

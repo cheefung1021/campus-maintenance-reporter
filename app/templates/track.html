@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+{% set order = ['Open', 'In Progress', 'Resolved'] %}
+{% set step = order.index(report.status) %}
+{% set skey = report.status | lower | replace(' ', '-') %}
+<div class="split">
+  <div class="page-head">
+    <p class="label">Report #{{ report.id }}</p>
+    <h1>{{ report.location }}</h1>
+    <p class="muted">Last changed {{ report.updated_at | datetime }}. Reload to see the latest.</p>
+  </div>
+  <div class="panel track">
+    <div class="track__now">
+      <span class="label">Status now</span>
+      <span class="status status--lg status--{{ skey }}">{{ report.status }}</span>
+    </div>
+    <ol class="steps" aria-label="Progress" data-status="{{ skey }}">
+      {% for s in order %}<li class="{{ 'is-done' if loop.index0 <= step }}"{% if loop.index0 == step %} aria-current="step"{% endif %}>{{ s }}</li>{% endfor %}
+    </ol>
+    <dl class="details">
+      <dt>Type of problem</dt><dd><i class="ph-fill ph-{{ category_icons.get(report.category, 'dots-three-outline') }}" aria-hidden="true"></i> {{ report.category }}</dd>
+      <dt>Description</dt><dd class="pre">{{ report.description }}</dd>
+      <dt>Sent</dt><dd>{{ report.created_at | datetime }}</dd>
+    </dl>
+  </div>
+</div>
+{% endblock %}

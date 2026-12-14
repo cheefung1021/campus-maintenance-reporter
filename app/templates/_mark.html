@@ -1,0 +1,14 @@
+{# The logo mark. Three designed options; base.html picks one with LOGO in .env (pin, bubble or building). #}
+{% macro mark(name='pin', size=28, label='') -%}
+<svg class="mark" width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="currentColor" {% if label %}role="img" aria-label="{{ label }}"{% else %}aria-hidden="true"{% endif %}>
+{%- if name == 'bubble' %}
+  <path fill-rule="evenodd" d="M6 3h12a3.5 3.5 0 0 1 3.5 3.5v8A3.5 3.5 0 0 1 18 18h-5.2l-4.6 3.6c-.5.4-1.2 0-1.2-.6V18H6a3.5 3.5 0 0 1-3.5-3.5v-8A3.5 3.5 0 0 1 6 3zm7.2 2.8-4.6 5.8h3.1l-1 4.6 4.7-6h-3.2z"/>
+{%- elif name == 'building' %}
+  <mask id="mark-tick"><rect width="24" height="24" fill="#fff"/><path d="m7.8 14.3 3 3 5.6-5.8" fill="none" stroke="#000" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></mask>
+  <path mask="url(#mark-tick)" d="M11.5 2.4a.9.9 0 0 1 1 0l8.1 5.3a.9.9 0 0 1 .4.8v12.6a.9.9 0 0 1-.9.9H3.9a.9.9 0 0 1-.9-.9V8.5a.9.9 0 0 1 .4-.8z"/>
+{%- else %}
+  <path fill-rule="evenodd" d="M12 1.75c-4.56 0-8.25 3.6-8.25 8.1 0 5.7 6.66 11.86 7.6 12.7a.98.98 0 0 0 1.3 0c.94-.84 7.6-7 7.6-12.7 0-4.5-3.69-8.1-8.25-8.1zm0 4.45 3.2 1.85v3.7L12 13.6l-3.2-1.85v-3.7z"/>
+  <circle cx="12" cy="9.9" r="1.45"/>
+{%- endif %}
+</svg>
+{%- endmacro %}

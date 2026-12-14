@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="page-head page-head--row">
+  <h1>Reports</h1>
+  <p class="muted">Pick a card to filter the list.</p>
+</div>
+<nav class="stats" aria-label="Filter by status">
+  <a href="{{ url_for('staff.dashboard') }}" class="stat" {% if not status_filter %}aria-current="true"{% endif %}>
+    <span class="stat__label">All reports</span><span class="stat__num">{{ counts.values() | sum }}</span></a>
+  {% for s in statuses %}
+  <a href="{{ url_for('staff.dashboard', status=s) }}" class="stat stat--{{ s | lower | replace(' ', '-') }}" {% if status_filter == s %}aria-current="true"{% endif %}>
+    <span class="stat__label">{{ s }}</span><span class="stat__num">{{ counts[s] }}</span></a>
+  {% endfor %}
+</nav>
+
+{% if not reports %}
+  <p class="empty">No {{ status_filter | lower if status_filter else '' }} reports yet.</p>
+{% else %}
+  <table class="table">
+    <thead><tr><th>ID</th><th>Location</th><th>Kind</th><th>Status</th><th>Sent</th><th>Last changed</th></tr></thead>
+    <tbody>
+      {% for r in reports %}
+        <tr>
+          <td class="id cell-id">#{{ r.id }}</td>
+          <td class="cell-loc"><a class="row-link" href="{{ url_for('staff.report_detail', report_id=r.id) }}">{{ r.location }}</a></td>
+          <td class="cell-kind"><span class="kind"><i class="ph-fill ph-{{ category_icons.get(r.category, 'dots-three-outline') }}" aria-hidden="true"></i>{{ r.category }}</span></td>
+          <td class="cell-status"><span class="status status--{{ r.status | lower | replace(' ', '-') }}">{{ r.status }}</span></td>
+          <td class="date cell-sent">{{ r.created_at | datetime }}</td>
+          <td class="date cell-updated">{{ r.updated_at | datetime }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% endif %}
+{% endblock %}
