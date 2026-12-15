@@ -34,7 +34,7 @@ You need **Python 3.10 or newer** and **MySQL 8** (or MariaDB) running on your c
 
    ```sql
    CREATE USER 'campus_app'@'localhost' IDENTIFIED BY 'choose-a-password';
-   GRANT SELECT, INSERT, UPDATE, DELETE ON campus_reporter.* TO 'campus_app'@'localhost';
+   GRANT SELECT, INSERT, UPDATE ON campus_reporter.* TO 'campus_app'@'localhost';
    ```
 
 3. **Add your settings.** Copy `.env.example` to `.env`, then set `DB_PASSWORD` to the password above and `SECRET_KEY` to a random value:

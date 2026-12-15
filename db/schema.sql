@@ -60,5 +60,5 @@ CREATE TABLE IF NOT EXISTS reports (
 -- Next step (not in this script, so no password is saved in GitHub):
 -- create the app's own MySQL user, as shown in README.md, for example
 --   CREATE USER 'campus_app'@'localhost' IDENTIFIED BY '<password>';
---   GRANT SELECT, INSERT, UPDATE, DELETE ON campus_reporter.* TO 'campus_app'@'localhost';
+--   GRANT SELECT, INSERT, UPDATE ON campus_reporter.* TO 'campus_app'@'localhost';
 -- On RDS use '%' instead of 'localhost', because the app connects from the EC2 instances.
