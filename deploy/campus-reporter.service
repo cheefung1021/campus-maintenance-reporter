@@ -1,0 +1,26 @@
+# systemd service for the Campus Maintenance Reporter on EC2 (Amazon Linux 2023).
+# Copy to /etc/systemd/system/campus-reporter.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now campus-reporter
+# Settings come from /opt/campus-reporter/.env (read by the app itself).
+# Everything the app prints goes to /var/log/campus-reporter/app.log, which the
+# CloudWatch agent ships to the /campus-reporter/app log group (infra/cloudwatch-agent.json).
+
+[Unit]
+Description=Campus Maintenance Reporter (gunicorn)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=campus
+Group=campus
+WorkingDirectory=/opt/campus-reporter
+ExecStart=/opt/campus-reporter/.venv/bin/gunicorn --workers 2 --bind 0.0.0.0:8000 --timeout 60 "app:create_app()"
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/log/campus-reporter/app.log
+StandardError=append:/var/log/campus-reporter/app.log
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
