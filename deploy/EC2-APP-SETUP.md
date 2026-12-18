@@ -14,7 +14,7 @@ You need these from the other parts first:
 
 | What | From | Used in |
 | --- | --- | --- |
-| VPC and a subnet with outbound internet access (for `dnf`, `pip` and S3) | Chee Fung (networking) | Step 1 |
+| `campus-maintenance-vpc`, with public subnet `campus-public-a` (for the build instance) and the S3 gateway endpoint on the app subnets' route table | Chee Fung (networking) | Steps 1 and 10 |
 | Security group `campus-app-sg` | Yi Hern (security groups) | Step 1 |
 | RDS endpoint, with `db/schema.sql` and `infra/rds-app-user.sql` already run | Yi Hern (RDS) | Step 5 |
 | Password of the `campus_app` MySQL user | Yi Hern (RDS) | Step 5 |
@@ -34,7 +34,7 @@ EC2 → **Launch instance**:
 | AMI | Amazon Linux 2023 AMI (64-bit x86) |
 | Instance type | `t3.micro` (or `t2.micro`) |
 | Key pair | `vockey` |
-| Subnet | a subnet with outbound internet access (see step 0) |
+| Subnet | `campus-public-a`, **Auto-assign public IP: Enable**. The app subnets have no NAT gateway, so `dnf` and `pip` only work here. Only this build instance goes in a public subnet; the Auto Scaling instances run in `campus-app-a` and `campus-app-b` and need no internet, because everything is already installed in the AMI. |
 | Security groups | `campus-app-sg`, plus a temporary group allowing **SSH (22) from My IP** only. Remove the temporary group in step 10. |
 | Advanced details → IAM instance profile | `LabInstanceProfile` |
 | User data | leave empty |
@@ -86,7 +86,9 @@ sudo install -d -o campus -g campus -m 755 /var/log/campus-reporter
 
 ## 5. Create the settings file (.env)
 
-Make a long random secret first. Generate it **once** and keep it: it goes into the AMI, so every instance gets the same one. (If instances had different secrets, staff would be signed out whenever the load balancer sends them to another instance.)
+This file is only for testing on the build instance. It is **deleted before the AMI is made** (step 10), so no password or secret is stored in the machine image. Instances launched by Auto Scaling get the same file from the launch template's user data instead.
+
+Make a long random secret first. Generate it **once** and keep it privately: the same value goes into the launch template user data in step 10, so every instance has the same one. (If instances had different secrets, staff would be signed out whenever the load balancer sends them to another instance.)
 
 ```bash
 python3.11 -c "import secrets; print(secrets.token_hex(32))"
@@ -167,7 +169,7 @@ tail -n 5 /var/log/campus-reporter/app.log
 - status shows `active (running)` and `enabled`.
 - the log has one line per worker like `{"event": "started", "storage": "s3", "health_check": "/health"}`.
 
-`enable` makes the app start by itself when an instance boots from the AMI, so the launch template needs no user data.
+`enable` makes the app start by itself when an instance boots from the AMI. On Auto Scaling instances, the user data in step 10 writes `.env` first and then restarts the service.
 
 ---
 
@@ -243,8 +245,46 @@ curl -s -w ' %{http_code}\n' http://localhost:8000/health
 ## 10. Hand over for the AMI
 
 1. Yi Hern's steps install the CloudWatch agent on this same instance (it reads `/var/log/campus-reporter/app.log`). Do that before the AMI.
-2. Remove the temporary SSH security group from the instance.
-3. Create the AMI (Chee Fung): Actions → Image and templates → Create image, name `campus-app-ami-v1`.
+2. Remove the settings file and the log from the test, so no secret goes into the image:
+
+   ```bash
+   sudo systemctl stop campus-reporter
+   sudo rm /opt/campus-reporter/.env
+   sudo truncate -s 0 /var/log/campus-reporter/app.log
+   ls -la /opt/campus-reporter/.env
+   ```
+
+   **Expected:** `No such file or directory`.
+3. Remove the temporary SSH security group from the instance.
+4. Create the AMI (Chee Fung): Actions → Image and templates → Create image, name `campus-app-ami-v1`. Then terminate the build instance.
+
+**Launch template user data.** Paste this into the launch template (Advanced details → User data), with the same four values as in step 5. It runs once when each instance first boots, writes `.env`, and starts the app.
+
+```bash
+#!/bin/bash
+cat > /opt/campus-reporter/.env <<'EOF'
+PORT=8000
+SECRET_KEY=<same 64-character value as step 5>
+SECURE_COOKIES=false
+DB_HOST=<RDS endpoint>
+DB_PORT=3306
+DB_USER=campus_app
+DB_PASSWORD=<campus_app password>
+DB_NAME=campus_reporter
+STORAGE=s3
+S3_BUCKET=<bucket name>
+AWS_REGION=us-east-1
+PRESIGN_SECONDS=900
+LOGO=bubble
+EOF
+chown root:campus /opt/campus-reporter/.env
+chmod 640 /opt/campus-reporter/.env
+systemctl restart campus-reporter
+```
+
+Until user data has run, the service fails to start (no `.env`) and systemd keeps retrying every 3 seconds, so the instance only turns healthy once its settings are in place.
+
+User data is not in the AMI or in Git, but anyone in the AWS account with permission to view EC2 instance attributes can read it. In a production account the password would go in Systems Manager Parameter Store or Secrets Manager instead; from the private app subnets that needs an interface VPC endpoint, which this design leaves out to keep costs down.
 
 Values for the launch template, target group and Auto Scaling group:
 
@@ -253,7 +293,8 @@ Values for the launch template, target group and Auto Scaling group:
 | Launch template AMI | `campus-app-ami-v1` |
 | Launch template instance profile | `LabInstanceProfile` |
 | Launch template security group | `campus-app-sg` |
-| Launch template user data | none (the service starts on boot) |
+| Launch template user data | the script above |
+| Auto Scaling subnets | `campus-app-a` and `campus-app-b` (private) |
 | Target group | protocol **HTTP**, port **8000**, health check path **`/health`**, success code **200** |
 | Auto Scaling health check | ELB, so an instance that cannot reach the database is replaced |
 
@@ -283,7 +324,7 @@ Open `http://<load balancer DNS name>/` in a browser. These results also go into
 
 ## Updating the app later
 
-On the build instance:
+Launch a new build instance from the latest AMI in `campus-public-a` (as in step 1), create `.env` as in step 5, then:
 
 ```bash
 cd /opt/campus-reporter
@@ -293,7 +334,7 @@ sudo systemctl restart campus-reporter
 curl -s http://localhost:8000/health
 ```
 
-Then create a new AMI (`campus-app-ami-v2`), point the launch template at it, and start an **instance refresh** on the Auto Scaling group.
+Then repeat step 10 (delete `.env`, create a new AMI `campus-app-ami-v2`), point the launch template at it, and start an **instance refresh** on the Auto Scaling group.
 
 ---
 
@@ -306,8 +347,10 @@ Then create a new AMI (`campus-app-ami-v2`), point the launch template at it, an
 | Log says `S3_BUCKET must be set` | `STORAGE=s3` but no bucket name | Fill in `S3_BUCKET` |
 | Report submit gives a 500 error page; log has `AccessDenied` or `NoCredentialsError` | Instance profile missing | Instance → Actions → Security → Modify IAM role → `LabInstanceProfile` |
 | Staff photo does not load | Bucket in another region, or link expired | Bucket must be in us-east-1 and match `AWS_REGION`; reload the page for a fresh link |
-| Staff keep getting signed out | Instances have different `SECRET_KEY`s | All instances must come from the same AMI (same `.env`) |
+| Staff keep getting signed out | Instances have different `SECRET_KEY`s | All instances must use the same launch template version (same user data) |
+| New instances stay **unhealthy**; `.env` missing | User data did not run or has a typo | Check `/var/log/cloud-init-output.log` on the instance; fix the launch template and start an instance refresh |
+| Photos upload on the build instance but fail on Auto Scaling instances | App subnets cannot reach S3 | The S3 gateway endpoint must be attached to the route table of `campus-app-a` and `campus-app-b` |
 | Targets **unhealthy** but `curl localhost:8000/health` works | Load balancer cannot reach port 8000 | `campus-app-sg` must allow 8000 from the load balancer's security group; target group port 8000 |
-| `pip install` hangs | No outbound internet from the subnet | Use a public subnet with an internet gateway for the build instance, or a NAT gateway |
+| `dnf` or `pip install` hangs | Build instance has no internet | Launch it in `campus-public-a` with a public IP (the app subnets have no NAT gateway) |
 
 To see what the app is doing: `sudo journalctl -u campus-reporter -n 50` and `tail -f /var/log/campus-reporter/app.log`.
