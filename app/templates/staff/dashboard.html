@@ -1,35 +1,45 @@
 {% extends "base.html" %}
 {% block content %}
-<div class="page-head page-head--row">
-  <h1>Reports</h1>
+<header class="page-head page-head--row" data-intro="0">
+  <div>
+    <p class="mono-label">Maintenance dashboard</p>
+    <h1>Reports</h1>
+  </div>
   <p class="muted">Pick a card to filter the list.</p>
-</div>
-<nav class="stats" aria-label="Filter by status">
-  <a href="{{ url_for('staff.dashboard') }}" class="stat" {% if not status_filter %}aria-current="true"{% endif %}>
-    <span class="stat__label">All reports</span><span class="stat__num">{{ counts.values() | sum }}</span></a>
+</header>
+<nav class="stats" aria-label="Filter by status" data-intro="1">
+  <a href="{{ url_for('staff.dashboard') }}" class="stat stat--all" {% if not status_filter %}aria-current="true"{% endif %}>
+    <span class="stat__label">All Reports</span><span class="stat__num" data-count>{{ counts.values() | sum }}</span></a>
   {% for s in statuses %}
   <a href="{{ url_for('staff.dashboard', status=s) }}" class="stat stat--{{ s | lower | replace(' ', '-') }}" {% if status_filter == s %}aria-current="true"{% endif %}>
-    <span class="stat__label">{{ s }}</span><span class="stat__num">{{ counts[s] }}</span></a>
+    <span class="stat__label"><span class="dot dot--{{ s | lower | replace(' ', '-') }}" aria-hidden="true"></span>{{ s }}</span><span class="stat__num" data-count>{{ counts[s] }}</span></a>
   {% endfor %}
 </nav>
 
 {% if not reports %}
-  <p class="empty">No {{ status_filter | lower if status_filter else '' }} reports yet.</p>
+  <div class="card empty-state empty-state--inline" data-intro="2">
+    <span class="empty-state__icon" aria-hidden="true"><i class="ph-fill ph-tray"></i></span>
+    <h2 class="h-sm">No {{ status_filter if status_filter else '' }} Reports Yet</h2>
+    <p class="muted">New reports from students appear here as soon as they are sent.</p>
+  </div>
 {% else %}
-  <table class="table">
-    <thead><tr><th>ID</th><th>Location</th><th>Kind</th><th>Status</th><th>Sent</th><th>Last changed</th></tr></thead>
-    <tbody>
-      {% for r in reports %}
-        <tr>
-          <td class="id cell-id">#{{ r.id }}</td>
-          <td class="cell-loc"><a class="row-link" href="{{ url_for('staff.report_detail', report_id=r.id) }}">{{ r.location }}</a></td>
-          <td class="cell-kind"><span class="kind"><i class="ph-fill ph-{{ category_icons.get(r.category, 'dots-three-outline') }}" aria-hidden="true"></i>{{ r.category }}</span></td>
-          <td class="cell-status"><span class="status status--{{ r.status | lower | replace(' ', '-') }}">{{ r.status }}</span></td>
-          <td class="date cell-sent">{{ r.created_at | datetime }}</td>
-          <td class="date cell-updated">{{ r.updated_at | datetime }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="card table-card" data-intro="2">
+    <table class="table">
+      <caption class="sr-only">{{ status_filter ~ ' reports' if status_filter else 'All reports' }}, newest first</caption>
+      <thead><tr><th scope="col">ID</th><th scope="col">Location</th><th scope="col">Kind</th><th scope="col">Status</th><th scope="col">Sent</th><th scope="col">Last Changed</th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+          <tr style="--i:{{ loop.index0 }}">
+            <td class="num cell-id">#{{ r.id }}</td>
+            <td class="cell-loc"><a class="row-link" href="{{ url_for('staff.report_detail', report_id=r.id) }}">{{ r.location }}</a></td>
+            <td class="cell-kind"><span class="kind"><i class="ph-fill ph-{{ category_icons.get(r.category, 'dots-three-outline') }}" aria-hidden="true"></i>{{ r.category }}</span></td>
+            <td class="cell-status"><span class="status status--{{ r.status | lower | replace(' ', '-') }}">{{ r.status }}</span></td>
+            <td class="num cell-sent"><span class="cell-name">Sent </span>{{ r.created_at | datetime }}</td>
+            <td class="num cell-updated"><span class="cell-name">Changed </span>{{ r.updated_at | datetime }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% endif %}
 {% endblock %}

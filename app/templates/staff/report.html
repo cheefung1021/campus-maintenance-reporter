@@ -1,40 +1,48 @@
 {% extends "base.html" %}
 {% block content %}
-<p class="back"><a class="link" href="{{ url_for('staff.dashboard') }}"><i class="ph-fill ph-arrow-left" aria-hidden="true"></i> All reports</a></p>
-{% if saved %}<p class="notice notice--ok" role="status"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Status saved as {{ report.status }}. The student's tracking link shows it now.</p>{% endif %}
-<div class="split split--report">
-  <div>
-    <div class="page-head">
-      <p class="label">Report #{{ report.id }}</p>
-      <h1>{{ report.location }}</h1>
+<p class="back"><a class="link" href="{{ url_for('staff.dashboard') }}"><i class="ph-fill ph-arrow-left" aria-hidden="true"></i> All Reports</a></p>
+{% if saved %}<p class="alert alert--ok alert--pop" role="status"><i class="ph-fill ph-check-circle" aria-hidden="true"></i>Status saved as {{ report.status }}. The student’s tracking link shows it now.</p>{% endif %}
+<div class="detail">
+  <div class="detail__main">
+    <header class="page-head" data-intro="0">
+      <p class="mono-label">Report <span class="num">#{{ report.id }}</span></p>
+      <h1 class="break">{{ report.location }}</h1>
       <p><span class="status status--lg status--{{ report.status | lower | replace(' ', '-') }}">{{ report.status }}</span></p>
+    </header>
+    <div class="card" data-intro="1">
+      <dl class="details">
+        <div><dt>Type of Problem</dt><dd><i class="ph-fill ph-{{ category_icons.get(report.category, 'dots-three-outline') }}" aria-hidden="true"></i> {{ report.category }}</dd></div>
+        <div><dt>Description</dt><dd class="pre">{{ report.description }}</dd></div>
+        <div><dt>Sent</dt><dd class="num">{{ report.created_at | datetime }}</dd></div>
+        <div><dt>Last Changed</dt><dd><span class="num">{{ report.updated_at | datetime }}</span>{% if report.updated_by_name %} by <span translate="no">{{ report.updated_by_name }}</span>{% endif %}</dd></div>
+      </dl>
     </div>
-    <dl class="details">
-      <dt>Type of problem</dt><dd><i class="ph-fill ph-{{ category_icons.get(report.category, 'dots-three-outline') }}" aria-hidden="true"></i> {{ report.category }}</dd>
-      <dt>Description</dt><dd class="pre">{{ report.description }}</dd>
-      <dt>Sent</dt><dd>{{ report.created_at | datetime }}</dd>
-      <dt>Last changed</dt><dd>{{ report.updated_at | datetime }}{% if report.updated_by_name %} by {{ report.updated_by_name }}{% endif %}</dd>
-    </dl>
-    <form method="post" action="{{ url_for('staff.update_status', report_id=report.id) }}" class="status-form panel panel--surface">
+    <form method="post" action="{{ url_for('staff.update_status', report_id=report.id) }}" class="card status-form" data-busy-label="Saving…" data-intro="2">
       <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
       <fieldset class="segmented">
-        <legend>Change status</legend>
-        {% for s in statuses %}
-          <label class="seg">
-            <input type="radio" name="status" value="{{ s }}" {% if report.status == s %}checked{% endif %}>
-            <span><span class="dot dot--{{ s | lower | replace(' ', '-') }}" aria-hidden="true"></span>{{ s }}</span>
-          </label>
-        {% endfor %}
+        <legend class="field__label">Change Status</legend>
+        <div class="segmented__row">
+          {% for s in statuses %}
+            <label class="seg">
+              <input type="radio" name="status" value="{{ s }}" {% if report.status == s %}checked{% endif %}>
+              <span class="seg__body"><span class="dot dot--{{ s | lower | replace(' ', '-') }}" aria-hidden="true"></span>{{ s }}</span>
+            </label>
+          {% endfor %}
+        </div>
       </fieldset>
-      <div class="btn-row"><button type="submit" class="btn btn--primary">Save status</button></div>
+      <button type="submit" class="btn btn--primary"><span data-btn-label>Save Status</span></button>
     </form>
   </div>
-  <div class="photo-frame">
+  <figure class="photo-frame" data-intro="1">
     {% if photo_url %}
-      <a href="{{ photo_url }}" target="_blank" rel="noopener"><img src="{{ photo_url }}" alt="Photo of the fault at {{ report.location }}"></a>
+      <a href="{{ photo_url }}" target="_blank" rel="noopener" aria-label="Open the full-size photo in a new tab"><img src="{{ photo_url }}" alt="Photo of the fault at {{ report.location }}" width="1200" height="900"></a>
+      <figcaption class="muted">Photo sent with the report. Opens full size in a new tab.</figcaption>
     {% else %}
-      <p class="empty">No photo with this report.</p>
+      <div class="empty-state empty-state--inline">
+        <span class="empty-state__icon" aria-hidden="true"><i class="ph-fill ph-image-broken"></i></span>
+        <p class="muted">No photo with this report.</p>
+      </div>
     {% endif %}
-  </div>
+  </figure>
 </div>
 {% endblock %}

@@ -4,107 +4,163 @@
 {% set hero = photo('hero') %}
 {% set grounds = photo('grounds') %}
 <section class="hero">
+  <div class="hero__glow" aria-hidden="true"><span></span><span></span></div>
   <div class="wrap hero__grid">
     <div class="hero__copy">
-      <h1>Report a campus fault with one photo</h1>
-      <p class="lead">A light that flickers, a tap that leaks, an air conditioner that stopped cooling. Tell maintenance where it is, add a photo, and follow it on your own private link.</p>
-      <figure class="hero__photo">
+      <p class="eyebrow" data-intro="0"><span class="eyebrow__dot" aria-hidden="true"></span>Sunway campus maintenance desk</p>
+      <h1 class="hero__title"><span class="line"><span data-intro="1">Report a Campus</span></span> <span class="line"><span data-intro="2">Fault With One <em>Photo</em></span></span></h1>
+      <p class="lead" data-intro="3">A light that flickers, a tap that leaks, an air conditioner that stopped cooling. Tell maintenance where it is, add a photo, and follow it on your own private link. No account needed.</p>
+      <ol class="hero__steps" data-intro="4">
+        <li><span class="hero__num" aria-hidden="true">01</span><span><strong>Describe it</strong>Where, what kind, what you see.</span></li>
+        <li><span class="hero__num" aria-hidden="true">02</span><span><strong>Add a photo</strong>JPEG or PNG, up to 5&nbsp;MB.</span></li>
+        <li><span class="hero__num" aria-hidden="true">03</span><span><strong>Track it</strong>Your link shows each status change.</span></li>
+      </ol>
+      <figure class="hero__photo" data-intro="5">
         <img src="{{ hero.src }}" alt="{{ hero.alt }}" width="1600" height="1067" fetchpriority="high">
+        <figcaption class="hero__badge"><span class="pulse" aria-hidden="true"></span>Staff see new reports straight away</figcaption>
       </figure>
     </div>
 
-    <form id="report" method="post" action="{{ url_for('public.submit_report') }}" enctype="multipart/form-data" class="form panel" novalidate>
+    <form id="report" method="post" action="{{ url_for('public.submit_report') }}" enctype="multipart/form-data" class="card form" novalidate data-busy-label="Sending…" data-guard data-intro="3">
       <div class="form__head">
-        <h2>New report</h2>
-        <p class="muted">Four short steps. Staff see it the moment you send it.</p>
-        {% if errors %}
-          <p class="form__status" role="status">{{ errors | length }} {{ 'field needs' if errors | length == 1 else 'fields need' }} a change before sending.</p>
-        {% endif %}
+        <h2>New Report</h2>
+        <p class="muted">4 short steps. Staff see it as soon as you send it.</p>
       </div>
+      {% if errors %}
+        <p class="alert alert--error" role="alert"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i>{{ errors | length }} {{ 'field needs' if errors | length == 1 else 'fields need' }} a change before you can send this report.</p>
+      {% endif %}
 
-      <div class="field step">
-        <div class="step__head">
-          <span class="step__num" aria-hidden="true">1</span>
-          <label for="location">Where is it?</label>
+      <div class="field">
+        <div class="field__label">
+          <span class="step" aria-hidden="true">1</span>
+          <label for="location">Where Is It?</label>
         </div>
         <p class="field__hint" id="location-hint">Building, floor and room number, or the nearest landmark.</p>
         <input id="location" name="location" maxlength="150" autocomplete="off" value="{{ values.location or '' }}"
-          placeholder="Block C, level 2, Room 204"
+          placeholder="e.g. Block C, level 2, Room 204…"
           aria-describedby="location-hint{% if errors.location %} location-error{% endif %}" {% if errors.location %}aria-invalid="true"{% endif %}>
-        {% if errors.location %}<p class="field__error" id="location-error">{{ errors.location }}</p>{% endif %}
+        {% if errors.location %}<p class="field__error" id="location-error"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i>{{ errors.location }}</p>{% endif %}
       </div>
 
-      <div class="field step">
-        <fieldset class="choice-grid" aria-describedby="category-hint{% if errors.category %} category-error{% endif %}" {% if errors.category %}aria-invalid="true"{% endif %}>
-          <legend class="step__head"><span class="step__num" aria-hidden="true">2</span>What needs fixing?</legend>
-          <p class="field__hint choice-grid__hint" id="category-hint">Pick the closest match. Not sure? Choose Other.</p>
-          {% for c in categories %}
-            <label class="choice">
-              <input type="radio" name="category" value="{{ c }}" {% if values.category == c %}checked{% endif %}>
-              <span><i class="ph-fill ph-{{ category_icons.get(c, 'dots-three-outline') }}" aria-hidden="true"></i>{{ c }}</span>
-            </label>
-          {% endfor %}
+      <div class="field">
+        <fieldset class="choices" aria-describedby="category-hint{% if errors.category %} category-error{% endif %}" {% if errors.category %}aria-invalid="true"{% endif %}>
+          <legend class="field__label"><span class="step" aria-hidden="true">2</span>What Needs Fixing?</legend>
+          <p class="field__hint" id="category-hint">Pick the closest match. Not sure? Choose Other.</p>
+          <div class="choices__grid">
+            {% for c in categories %}
+              <label class="choice">
+                <input type="radio" name="category" value="{{ c }}" {% if values.category == c %}checked{% endif %}>
+                <span class="choice__body"><i class="ph-fill ph-{{ category_icons.get(c, 'dots-three-outline') }}" aria-hidden="true"></i><span class="choice__text">{{ c }}</span></span>
+              </label>
+            {% endfor %}
+          </div>
         </fieldset>
-        {% if errors.category %}<p class="field__error" id="category-error">{{ errors.category }}</p>{% endif %}
+        {% if errors.category %}<p class="field__error" id="category-error"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i>{{ errors.category }}</p>{% endif %}
       </div>
 
-      <div class="field step">
-        <div class="step__head">
-          <span class="step__num" aria-hidden="true">3</span>
-          <label for="description">Describe the problem</label>
+      <div class="field">
+        <div class="field__label">
+          <span class="step" aria-hidden="true">3</span>
+          <label for="description">Describe the Problem</label>
         </div>
         <p class="field__hint" id="description-hint">What you see, when it started, and whether it is unsafe.</p>
-        <textarea id="description" name="description" rows="4" maxlength="2000" data-counter="description-count"
-          placeholder="The light at the back of the room flickers, then goes off. Started this morning."
+        <textarea id="description" name="description" rows="4" maxlength="2000" autocomplete="off" data-counter="description-count"
+          placeholder="e.g. The light at the back of the room flickers, then goes off…"
           aria-describedby="description-hint{% if errors.description %} description-error{% endif %}" {% if errors.description %}aria-invalid="true"{% endif %}>{{ values.description or '' }}</textarea>
         <div class="field__foot">
-          {% if errors.description %}<p class="field__error" id="description-error">{{ errors.description }}</p>{% endif %}
+          {% if errors.description %}<p class="field__error" id="description-error"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i>{{ errors.description }}</p>{% endif %}
           <span class="field__count" id="description-count" aria-hidden="true">{{ (values.description or '') | length }} / 2000</span>
         </div>
       </div>
 
-      <div class="field step">
-        <div class="step__head">
-          <span class="step__num" aria-hidden="true">4</span>
-          <label for="photo">Add a photo</label>
+      <div class="field">
+        <div class="field__label">
+          <span class="step" aria-hidden="true">4</span>
+          <label for="photo">Add a Photo</label>
         </div>
         <p class="field__hint" id="photo-why">One clear photo helps staff find the fault and bring the right tools.</p>
         <div class="drop{% if errors.photo %} is-invalid{% endif %}">
           <input id="photo" name="photo" type="file" accept="image/jpeg,image/png"
             aria-describedby="photo-why photo-hint{% if errors.photo %} photo-error{% endif %}" {% if errors.photo %}aria-invalid="true"{% endif %}>
-          <i class="ph-fill ph-camera" aria-hidden="true"></i>
+          <span class="drop__icon" aria-hidden="true"><i class="ph-fill ph-camera"></i></span>
           <span class="drop__text" data-file-label>Choose a photo or drop it here</span>
-          <span class="drop__hint" id="photo-hint">JPEG or PNG, up to 5 MB</span>
+          <span class="drop__hint" id="photo-hint">JPEG or PNG, up to 5&nbsp;MB</span>
         </div>
-        {% if errors.photo %}<p class="field__error" id="photo-error">{{ errors.photo }}</p>{% endif %}
+        {% if errors.photo %}<p class="field__error" id="photo-error"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i>{{ errors.photo }}</p>{% endif %}
       </div>
 
-      <button type="submit" class="btn btn--primary btn--block">Send report</button>
+      <button type="submit" class="btn btn--primary btn--lg btn--block"><span data-btn-label>Send Report</span><i class="ph-fill ph-paper-plane-tilt" aria-hidden="true"></i></button>
+      <p class="form__note"><i class="ph-fill ph-lock-simple" aria-hidden="true"></i>Your photo is shown only to maintenance staff.</p>
     </form>
   </div>
 </section>
 
-<section class="after">
+<section class="features" aria-labelledby="features-title">
   <div class="wrap">
-    <h2>What happens after you send it</h2>
-    <div class="tiles">
-      <figure class="tile tile--photo">
-        <img src="{{ grounds.src }}" alt="{{ grounds.alt }}" width="1920" height="1280" loading="lazy">
-      </figure>
-      <div class="tile tile--ink">
-        <p class="tile__step">1 · Maintenance</p>
-        <h3>Staff see your report and photo on their dashboard</h3>
-        <p>They move it from Open to In Progress to Resolved as the work goes on.</p>
-      </div>
-      <div class="tile tile--mint">
-        <p class="tile__step">2 · You</p>
-        <h3>Your private link shows every change</h3>
-        <div class="mini-track" aria-hidden="true">
+    <div class="section-head" data-reveal>
+      <p class="eyebrow">Why use it</p>
+      <h2 id="features-title">Built for Getting Things Fixed</h2>
+      <p class="muted">Everything maintenance needs to act, and nothing you have to sign up for.</p>
+    </div>
+    <ul class="features__grid" role="list">
+      <li class="feature" data-reveal style="--i:0">
+        <span class="feature__icon" aria-hidden="true"><i class="ph-fill ph-user-circle-dashed"></i></span>
+        <h3>No Account Needed</h3>
+        <p>Report in a few seconds from your phone. No sign-up, no password to remember.</p>
+      </li>
+      <li class="feature" data-reveal style="--i:1">
+        <span class="feature__icon" aria-hidden="true"><i class="ph-fill ph-camera"></i></span>
+        <h3>Photo Evidence</h3>
+        <p>Staff see your photo next to the report, so they know what to bring before they get there.</p>
+      </li>
+      <li class="feature" data-reveal style="--i:2">
+        <span class="feature__icon" aria-hidden="true"><i class="ph-fill ph-link-simple"></i></span>
+        <h3>Private Tracking Link</h3>
+        <p>Each report gets its own random link. Only people you share it with can see it.</p>
+      </li>
+      <li class="feature" data-reveal style="--i:3">
+        <span class="feature__icon" aria-hidden="true"><i class="ph-fill ph-check-circle"></i></span>
+        <h3>Clear Status Updates</h3>
+        <p>Open, In Progress, Resolved. Staff update it from their dashboard and your link shows the change.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="next" aria-labelledby="next-title">
+  <div class="wrap next__grid">
+    <figure class="next__photo" data-reveal>
+      <img src="{{ grounds.src }}" alt="{{ grounds.alt }}" width="1920" height="1280" loading="lazy">
+    </figure>
+    <div class="next__copy" data-reveal style="--i:1">
+      <p class="eyebrow">After you send it</p>
+      <h2 id="next-title">What Happens Next</h2>
+      <ol class="timeline" data-reveal>
+        <li>
           <span class="status status--open">Open</span>
+          <div><h3>Staff Get Your Report</h3><p>It appears on the maintenance dashboard with your photo, straight away.</p></div>
+        </li>
+        <li>
           <span class="status status--in-progress">In Progress</span>
+          <div><h3>Someone Is On It</h3><p>Staff mark it In Progress when the repair starts.</p></div>
+        </li>
+        <li>
           <span class="status status--resolved">Resolved</span>
-        </div>
+          <div><h3>Fixed &amp; Closed</h3><p>Your private link shows Resolved once the work is done.</p></div>
+        </li>
+      </ol>
+    </div>
+  </div>
+</section>
+
+<section class="cta" aria-labelledby="cta-title">
+  <div class="wrap">
+    <div class="cta__band" data-reveal>
+      <div>
+        <h2 id="cta-title">Spotted Something Broken?</h2>
+        <p>Tell maintenance now. It takes 4 short steps.</p>
       </div>
+      <a class="btn btn--amber btn--lg" href="#report">Report a Fault<i class="ph-fill ph-arrow-up-right" aria-hidden="true"></i></a>
     </div>
   </div>
 </section>
