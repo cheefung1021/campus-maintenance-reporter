@@ -1,12 +1,12 @@
 {# Open → In Progress → Resolved, with the line filled up to the current stage. step is 0, 1 or 2. #}
-{% macro progress(step, label='Progress') -%}
+{% macro progress(step, label=None) -%}
 <div class="progress" style="--step:{{ step }}">
   <span class="progress__fill" aria-hidden="true"></span>
-  <ol aria-label="{{ label }}">
+  <ol aria-label="{{ t(label or 'Progress') }}">
     {% for s in ['Open', 'In Progress', 'Resolved'] %}
       <li class="{{ 'is-done' if loop.index0 <= step }}{{ ' is-final' if loop.last }}"{% if loop.index0 == step %} aria-current="step"{% endif %}>
         <span class="progress__node" aria-hidden="true">{% if loop.index0 < step or (loop.last and step == 2) %}<i class="ph ph-check"></i>{% else %}{{ loop.index }}{% endif %}</span>
-        <span>{{ s }}</span>
+        <span>{{ t(s) }}</span>
       </li>
     {% endfor %}
   </ol>

@@ -1,4 +1,5 @@
 // Page behaviour for the "Field Desk" design. Every form and link works without this file; it adds feedback and motion.
+//  0. Language: words set from script come from #i18n; the menu closes on Escape or an outside click
 //  1. Theme toggle (light/dark, saved) and the "Pause Animations" switch (saved; stops every loop and autoplay)
 //  2. Local dates with Intl.DateTimeFormat, counts with Intl.NumberFormat
 //  3. Motion: reveal on scroll, chapter rail, hero preview notices, stage tabs (keyboard + URL hash)
@@ -14,6 +15,15 @@ document.addEventListener('DOMContentLoaded', function () {
     live.textContent = '';
     window.setTimeout(function () { live.textContent = text; }, 50);
   };
+  // Words set from script, in the page's language (sent by the server as JSON in #i18n).
+  var strings = {};
+  try { strings = JSON.parse(document.getElementById('i18n').textContent); } catch (e) { /* English */ }
+  var L = function (key, values) {
+    var s = strings[key] || key;
+    Object.keys(values || {}).forEach(function (k) { s = s.replace('{' + k + '}', values[k]); });
+    return s;
+  };
+  var locale = { en: 'en-MY', 'zh-Hans': 'zh-Hans-MY', ms: 'ms-MY' }[doc.lang] || 'en-MY';
   var save = function (key, value) { try { localStorage.setItem(key, value); } catch (e) { /* private mode */ } };
 
   /* ---------- 1. theme ---------- */
@@ -21,7 +31,7 @@ document.addEventListener('DOMContentLoaded', function () {
   var setThemeLabels = function () {
     var dark = doc.getAttribute('data-theme') === 'dark';
     document.querySelectorAll('[data-theme-toggle]').forEach(function (b) {
-      b.setAttribute('aria-label', dark ? 'Switch to Light Theme' : 'Switch to Dark Theme');
+      b.setAttribute('aria-label', dark ? L('Switch to Light Theme') : L('Switch to Dark Theme'));
     });
     if (themeMeta) themeMeta.setAttribute('content', dark ? '#0a1420' : '#f4f9fc');
   };
@@ -31,7 +41,7 @@ document.addEventListener('DOMContentLoaded', function () {
       doc.setAttribute('data-theme', next);
       save('theme', next);
       setThemeLabels();
-      announce(next === 'dark' ? 'Dark theme on.' : 'Light theme on.');
+      announce(next === 'dark' ? L('Dark theme on.') : L('Light theme on.'));
     });
   });
   setThemeLabels();
@@ -44,7 +54,7 @@ document.addEventListener('DOMContentLoaded', function () {
     document.querySelectorAll('[data-motion-toggle]').forEach(function (b) {
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
       var l = b.querySelector('[data-motion-label]');
-      if (l) l.textContent = on ? 'Play Animations' : 'Pause Animations';
+      if (l) l.textContent = on ? L('Play Animations') : L('Pause Animations');
     });
   };
   document.querySelectorAll('[data-motion-toggle]').forEach(function (b) {
@@ -54,14 +64,22 @@ document.addEventListener('DOMContentLoaded', function () {
       save('motion', on ? 'paused' : 'playing');
       setMotionLabels();
       motionListeners.forEach(function (fn) { fn(); });
-      announce(on ? 'Animations paused.' : 'Animations playing.');
+      announce(on ? L('Animations paused.') : L('Animations playing.'));
     });
   });
   setMotionLabels();
 
+  /* language menu: close on Escape or a click outside */
+  document.querySelectorAll('[data-lang]').forEach(function (menu) {
+    document.addEventListener('click', function (e) { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+    menu.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
+    });
+  });
+
   /* ---------- 2. dates and numbers in the reader's format ---------- */
   if (window.Intl && Intl.DateTimeFormat) {
-    var dateFmt = new Intl.DateTimeFormat(navigator.languages && navigator.languages[0] || 'en-MY', {
+    var dateFmt = new Intl.DateTimeFormat(locale, {
       day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Kuala_Lumpur'
     });
     document.querySelectorAll('time[data-local]').forEach(function (t) {
@@ -69,7 +87,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (!isNaN(d)) t.textContent = dateFmt.format(d);
     });
   }
-  var numFmt = window.Intl ? new Intl.NumberFormat(navigator.languages && navigator.languages[0] || 'en-MY') : null;
+  var numFmt = window.Intl ? new Intl.NumberFormat(locale) : null;
   document.querySelectorAll('[data-count]').forEach(function (el) {
     var target = parseInt(el.textContent, 10);
     if (!(target > 0) || !numFmt) return;
@@ -215,7 +233,7 @@ document.addEventListener('DOMContentLoaded', function () {
       var file = fileInput.files && fileInput.files[0];
       fileLabel.textContent = file ? file.name : original;
       drop.classList.toggle('has-file', !!file);
-      if (file) announce('Photo chosen: ' + file.name);
+      if (file) announce(L('Photo chosen: {name}', { name: file.name }));
     };
     fileInput.addEventListener('change', showFile);
     ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function () { drop.classList.add('is-dragging'); }); });
@@ -291,10 +309,10 @@ document.addEventListener('DOMContentLoaded', function () {
     copy.addEventListener('click', function () {
       var field = document.getElementById(copy.getAttribute('data-copy'));
       var done = function () {
-        copyLabel.textContent = 'Link Copied';
+        copyLabel.textContent = L('Link Copied');
         copy.classList.add('is-done');
-        announce('Tracking link copied to the clipboard.');
-        window.setTimeout(function () { copyLabel.textContent = 'Copy Link'; copy.classList.remove('is-done'); }, 2500);
+        announce(L('Tracking link copied to the clipboard.'));
+        window.setTimeout(function () { copyLabel.textContent = L('Copy Link'); copy.classList.remove('is-done'); }, 2500);
       };
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(field.value).then(done, function () { field.select(); });

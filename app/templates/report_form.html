@@ -4,61 +4,68 @@
 {% block full %}
 {% set grounds = photo('grounds') %}
 
-<nav class="rail" aria-label="Page sections">
+<nav class="rail" aria-label="{{ t('Page sections') }}">
   <ol>
-    <li><a href="#top" data-rail="top"><span>Start</span></a></li>
-    <li><a href="#report" data-rail="report-chapter"><span>Report</span></a></li>
-    <li><a href="#how" data-rail="how"><span>Track</span></a></li>
-    <li><a href="#why" data-rail="why"><span>Why</span></a></li>
+    <li><a href="#top" data-rail="top"><span>{{ t('Start') }}</span></a></li>
+    <li><a href="#report" data-rail="report-chapter"><span>{{ t('Report') }}</span></a></li>
+    <li><a href="#how" data-rail="how"><span>{{ t('Track') }}</span></a></li>
+    <li><a href="#why" data-rail="why"><span>{{ t('Why') }}</span></a></li>
   </ol>
 </nav>
 
 {# ---------- hero ---------- #}
 <section class="hero" id="top" data-chapter aria-labelledby="hero-title">
   <div class="wrap">
-    <p class="pill pill--live" data-in style="--d:0"><span class="pill__dot live" aria-hidden="true"></span>Sunway campus maintenance desk</p>
+    <p class="pill pill--live" data-in style="--d:0"><span class="pill__dot live" aria-hidden="true"></span>{{ t('Sunway campus maintenance desk') }}</p>
+    {% set ns = namespace(i=0) %}
     <h1 id="hero-title">
-      <span class="w" style="--i:0">Report</span> <span class="w" style="--i:1">a</span> <span class="w" style="--i:2">Campus</span> <span class="w" style="--i:3">Fault.</span>
-      <span class="w" style="--i:4">Track</span> <span class="w" style="--i:5">It</span> <span class="w" style="--i:6">Until</span> <span class="w" style="--i:7">It’s</span> <span class="w mark-word" style="--i:8">Fixed.</span>
+      {%- for line, mark in [(t('Report a Campus Fault.'), false), (t('Track It Until It’s'), false), (t('Fixed.'), true)] -%}
+        {%- set parts = [line] if mark else ((line | list) if lang == 'zh' else line.split(' ')) -%}
+        {%- for w in parts -%}
+          <span class="w{{ ' mark-word' if mark }}" style="--i:{{ ns.i }}">{{ w }}</span>{% if lang != 'zh' %} {% endif %}
+          {%- set ns.i = ns.i + 1 -%}
+        {%- endfor -%}
+        {%- if lang == 'zh' and loop.first %}<br>{% endif -%}
+      {%- endfor -%}
     </h1>
-    <p class="lead" data-in style="--d:4">A flickering light, a leaking tap, an air conditioner that stopped cooling. Tell maintenance where it is, add a photo, and follow it on your own private link.</p>
+    <p class="lead" data-in style="--d:4">{{ t('A flickering light, a leaking tap, an air conditioner that stopped cooling. Tell maintenance where it is, add a photo, and follow it on your own private link.') }}</p>
     <div class="btn-row" data-in style="--d:5">
-      <a class="btn btn--primary btn--lg" href="#report">Report a Fault<i class="ph ph-arrow-right arrow" aria-hidden="true"></i></a>
-      <a class="btn btn--ghost btn--lg" href="#how">See How It Works</a>
+      <a class="btn btn--primary btn--lg" href="#report">{{ t('Report a Fault') }}<i class="ph ph-arrow-right arrow" aria-hidden="true"></i></a>
+      <a class="btn btn--ghost btn--lg" href="#how">{{ t('See How It Works') }}</a>
     </div>
     <ul class="hero__facts" data-in style="--d:6">
-      <li><i class="ph ph-user-circle-dashed" aria-hidden="true"></i>No account needed</li>
-      <li><i class="ph ph-lock-simple" aria-hidden="true"></i>Photos for staff only</li>
-      <li><i class="ph ph-link-simple" aria-hidden="true"></i>Private tracking link</li>
+      <li><i class="ph ph-user-circle-dashed" aria-hidden="true"></i>{{ t('No account needed') }}</li>
+      <li><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ t('Photos for staff only') }}</li>
+      <li><i class="ph ph-link-simple" aria-hidden="true"></i>{{ t('Private tracking link') }}</li>
     </ul>
 
     <div class="preview-wrap" data-in style="--d:7">
-      <div class="preview" role="img" aria-label="Example of the maintenance dashboard: reports from around campus with their status, and a notice when a new one arrives.">
+      <div class="preview" role="img" aria-label="{{ t('Example of the maintenance dashboard: reports from around campus with their status, and a notice when a new one arrives.') }}">
         <div aria-hidden="true">
           <div class="preview__bar">
             <span class="preview__dots"><span></span><span></span><span></span></span>
-            <span class="preview__title"><b>Maintenance desk</b> · Reports</span>
-            <span class="mono-label">Example data</span>
+            <span class="preview__title"><b>{{ t('Maintenance desk') }}</b> · {{ t('Reports') }}</span>
+            <span class="mono-label">{{ t('Example data') }}</span>
           </div>
           <div class="preview__body">
             <div class="preview__side">
-              <span><i class="ph ph-tray"></i>All reports<em>24</em></span>
-              <span><span class="dot dot--open"></span>Open<em>9</em></span>
-              <span><span class="dot dot--in-progress"></span>In Progress<em>6</em></span>
-              <span><span class="dot dot--resolved"></span>Resolved<em>9</em></span>
+              <span><i class="ph ph-tray"></i>{{ t('All reports') }}<em>24</em></span>
+              <span><span class="dot dot--open"></span>{{ t('Open') }}<em>9</em></span>
+              <span><span class="dot dot--in-progress"></span>{{ t('In Progress') }}<em>6</em></span>
+              <span><span class="dot dot--resolved"></span>{{ t('Resolved') }}<em>9</em></span>
             </div>
             <div class="preview__main">
               <div class="preview__stats">
-                <div class="preview__stat"><small><span class="dot dot--open"></span>Open</small><strong>9</strong></div>
-                <div class="preview__stat"><small><span class="dot dot--in-progress"></span>In Progress</small><strong>6</strong></div>
-                <div class="preview__stat"><small><span class="dot dot--resolved"></span>Resolved this week</small><strong>9</strong></div>
+                <div class="preview__stat"><small><span class="dot dot--open"></span>{{ t('Open') }}</small><strong>9</strong></div>
+                <div class="preview__stat"><small><span class="dot dot--in-progress"></span>{{ t('In Progress') }}</small><strong>6</strong></div>
+                <div class="preview__stat"><small><span class="dot dot--resolved"></span>{{ t('Resolved this week') }}</small><strong>9</strong></div>
               </div>
               <ul class="preview__rows" data-preview-rows>
-                <li><span class="num">#24</span><b>Block C, Room 204</b><span class="kind"><i class="ph ph-lightbulb"></i>Lighting</span><span><span class="status status--open">Open</span></span></li>
-                <li><span class="num">#23</span><b>Library level 2, study pods</b><span class="kind"><i class="ph ph-snowflake"></i>Air conditioning</span><span><span class="status status--in-progress">In Progress</span></span></li>
-                <li><span class="num">#22</span><b>Block E, ground floor toilets</b><span class="kind"><i class="ph ph-drop"></i>Plumbing</span><span><span class="status status--in-progress">In Progress</span></span></li>
-                <li><span class="num">#21</span><b>Lecture theatre 3</b><span class="kind"><i class="ph ph-chair"></i>Furniture</span><span><span class="status status--resolved">Resolved</span></span></li>
-                <li><span class="num">#20</span><b>Student lounge, Block A</b><span class="kind"><i class="ph ph-lightning"></i>Electrical</span><span><span class="status status--resolved">Resolved</span></span></li>
+                <li><span class="num">#24</span><b>Block C, Room 204</b><span class="kind"><i class="ph ph-lightbulb"></i>{{ t('Lighting') }}</span><span><span class="status status--open">{{ t('Open') }}</span></span></li>
+                <li><span class="num">#23</span><b>Library level 2, study pods</b><span class="kind"><i class="ph ph-snowflake"></i>{{ t('Air conditioning') }}</span><span><span class="status status--in-progress">{{ t('In Progress') }}</span></span></li>
+                <li><span class="num">#22</span><b>Block E, ground floor toilets</b><span class="kind"><i class="ph ph-drop"></i>{{ t('Plumbing') }}</span><span><span class="status status--in-progress">{{ t('In Progress') }}</span></span></li>
+                <li><span class="num">#21</span><b>Lecture theatre 3</b><span class="kind"><i class="ph ph-chair"></i>{{ t('Furniture') }}</span><span><span class="status status--resolved">{{ t('Resolved') }}</span></span></li>
+                <li><span class="num">#20</span><b>Student lounge, Block A</b><span class="kind"><i class="ph ph-lightning"></i>{{ t('Electrical') }}</span><span><span class="status status--resolved">{{ t('Resolved') }}</span></span></li>
               </ul>
             </div>
           </div>
@@ -67,17 +74,17 @@
       </div>
       <div class="toast" aria-hidden="true" data-toast>
         <span class="toast__icon"><i class="ph ph-bell-simple"></i></span>
-        <span class="toast__text"><b data-toast-title>New report</b><span data-toast-body>Block C, Room 204 · Lighting</span></span>
-        <span class="toast__time" data-toast-time>now</span>
+        <span class="toast__text"><b data-toast-title>{{ t('New report') }}</b><span data-toast-body>Block C, Room 204 · {{ t('Lighting') }}</span></span>
+        <span class="toast__time" data-toast-time>{{ t('now') }}</span>
       </div>
       <ul hidden data-toast-items>
-        <li data-title="New report" data-body="Block C, Room 204 · Lighting" data-time="now"></li>
-        <li data-title="Marked In Progress" data-body="Library level 2 · Air conditioning" data-time="2m"></li>
-        <li data-title="Resolved" data-body="Lecture theatre 3 · Furniture" data-time="5m"></li>
+        <li data-title="{{ t('New report') }}" data-body="Block C, Room 204 · {{ t('Lighting') }}" data-time="{{ t('now') }}"></li>
+        <li data-title="{{ t('Marked In Progress') }}" data-body="Library level 2 · {{ t('Air conditioning') }}" data-time="{{ t('{n} min', n=2) }}"></li>
+        <li data-title="{{ t('Resolved') }}" data-body="Lecture theatre 3 · {{ t('Furniture') }}" data-time="{{ t('{n} min', n=5) }}"></li>
       </ul>
       <p class="preview-note">
-        <span>Illustration with example data</span>
-        <button type="button" class="btn btn--quiet btn--sm motion-toggle" data-motion-toggle aria-pressed="false"><i class="ph ph-pause" aria-hidden="true"></i><i class="ph ph-play" aria-hidden="true"></i><span data-motion-label>Pause Animations</span></button>
+        <span>{{ t('Illustration with example data') }}</span>
+        <button type="button" class="btn btn--quiet btn--sm motion-toggle" data-motion-toggle aria-pressed="false"><i class="ph ph-pause" aria-hidden="true"></i><i class="ph ph-play" aria-hidden="true"></i><span data-motion-label>{{ t('Pause Animations') }}</span></button>
       </p>
     </div>
   </div>
@@ -86,12 +93,12 @@
 {# ---------- category ticker ---------- #}
 <section class="ticker" aria-labelledby="ticker-title">
   <div class="wrap">
-    <h2 class="mono-label ticker__label" id="ticker-title">Report anything that’s broken on campus</h2>
+    <h2 class="mono-label ticker__label" id="ticker-title">{{ t('Report anything that’s broken on campus') }}</h2>
   </div>
-  <div class="ticker__track" tabindex="0" aria-label="Kinds of problem you can report">
+  <div class="ticker__track" tabindex="0" aria-label="{{ t('Kinds of problem you can report') }}">
     <ul class="ticker__list">
-      {% for c in categories %}<li><i class="ph ph-{{ category_icons.get(c, 'dots-three-outline') }}" aria-hidden="true"></i>{{ c }}</li>{% endfor %}
-      {% for c in categories %}<li aria-hidden="true"><i class="ph ph-{{ category_icons.get(c, 'dots-three-outline') }}"></i>{{ c }}</li>{% endfor %}
+      {% for c in categories %}<li><i class="ph ph-{{ category_icons.get(c, 'dots-three-outline') }}" aria-hidden="true"></i>{{ t(c) }}</li>{% endfor %}
+      {% for c in categories %}<li aria-hidden="true"><i class="ph ph-{{ category_icons.get(c, 'dots-three-outline') }}"></i>{{ t(c) }}</li>{% endfor %}
     </ul>
   </div>
 </section>
@@ -100,82 +107,82 @@
 <section class="chapter" id="report-chapter" data-chapter aria-labelledby="report-title">
   <div class="wrap">
     <header class="chapter__head" data-reveal>
-      <p class="pill"><span class="pill__dot" aria-hidden="true"></span>01 · Report</p>
-      <h2 id="report-title">Tell Us What’s Broken</h2>
-      <p>4 short steps. Staff see your report the moment you send it.</p>
+      <p class="pill"><span class="pill__dot" aria-hidden="true"></span>01 · {{ t('Report') }}</p>
+      <h2 id="report-title">{{ t('Tell Us What’s Broken') }}</h2>
+      <p>{{ t('4 short steps. Staff see your report the moment you send it.') }}</p>
     </header>
 
     <div class="reporter" data-reveal>
-      <aside class="reporter__rail" aria-label="Form progress">
+      <aside class="reporter__rail" aria-label="{{ t('Form progress') }}">
         <div class="reporter__sticky">
           <ol class="steps" data-steps>
-            <li data-step="location"><span class="steps__num" aria-hidden="true"><span>01</span><i class="ph ph-check"></i></span><b>Where Is It?</b><small>Building, floor, room</small></li>
-            <li data-step="category"><span class="steps__num" aria-hidden="true"><span>02</span><i class="ph ph-check"></i></span><b>What Needs Fixing?</b><small>Pick a kind of problem</small></li>
-            <li data-step="description"><span class="steps__num" aria-hidden="true"><span>03</span><i class="ph ph-check"></i></span><b>Describe the Problem</b><small>What you see</small></li>
-            <li data-step="photo"><span class="steps__num" aria-hidden="true"><span>04</span><i class="ph ph-check"></i></span><b>Add a Photo</b><small>JPEG or PNG, up to 5&nbsp;MB</small></li>
+            <li data-step="location"><span class="steps__num" aria-hidden="true"><span>01</span><i class="ph ph-check"></i></span><b>{{ t('Where Is It?') }}</b><small>{{ t('Building, floor, room') }}</small></li>
+            <li data-step="category"><span class="steps__num" aria-hidden="true"><span>02</span><i class="ph ph-check"></i></span><b>{{ t('What Needs Fixing?') }}</b><small>{{ t('Pick a kind of problem') }}</small></li>
+            <li data-step="description"><span class="steps__num" aria-hidden="true"><span>03</span><i class="ph ph-check"></i></span><b>{{ t('Describe the Problem') }}</b><small>{{ t('What you see') }}</small></li>
+            <li data-step="photo"><span class="steps__num" aria-hidden="true"><span>04</span><i class="ph ph-check"></i></span><b>{{ t('Add a Photo') }}</b><small>{{ t('JPEG or PNG, up to 5 MB') }}</small></li>
           </ol>
-          <p class="reporter__note"><i class="ph ph-lock-simple" aria-hidden="true"></i>Your photo is shown only to maintenance staff. Your tracking link is private to you.</p>
+          <p class="reporter__note"><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ t('Your photo is shown only to maintenance staff. Your tracking link is private to you.') }}</p>
         </div>
       </aside>
 
-      <form id="report" method="post" action="{{ url_for('public.submit_report') }}" enctype="multipart/form-data" class="form" novalidate data-busy-label="Sending…" data-guard>
+      <form id="report" method="post" action="{{ url_for('public.submit_report') }}" enctype="multipart/form-data" class="form" novalidate data-busy-label="{{ t('Sending…') }}" data-guard>
         {% if errors %}
-          <p class="alert alert--error" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ errors | length }} {{ 'field needs' if errors | length == 1 else 'fields need' }} a change before you can send this report.</p>
+          <p class="alert alert--error" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ t('{n} field needs a change before you can send this report.' if errors | length == 1 else '{n} fields need a change before you can send this report.', n=errors | length) }}</p>
         {% endif %}
 
         <div class="field" data-field="location">
-          <label class="field__label" for="location"><span class="n" aria-hidden="true">01</span>Where Is It?</label>
-          <p class="field__hint" id="location-hint">Building, floor and room number, or the nearest landmark.</p>
+          <label class="field__label" for="location"><span class="n" aria-hidden="true">01</span>{{ t('Where Is It?') }}</label>
+          <p class="field__hint" id="location-hint">{{ t('Building, floor and room number, or the nearest landmark.') }}</p>
           <input id="location" name="location" maxlength="150" autocomplete="off" value="{{ values.location or '' }}"
-            placeholder="e.g. Block C, level 2, Room 204…"
+            placeholder="{{ t('e.g. Block C, level 2, Room 204…') }}"
             aria-describedby="location-hint{% if errors.location %} location-error{% endif %}" {% if errors.location %}aria-invalid="true"{% endif %}>
-          {% if errors.location %}<p class="field__error" id="location-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ errors.location }}</p>{% endif %}
+          {% if errors.location %}<p class="field__error" id="location-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ t(errors.location) }}</p>{% endif %}
         </div>
 
         <div class="field" data-field="category">
           <fieldset class="choices" aria-describedby="category-hint{% if errors.category %} category-error{% endif %}" {% if errors.category %}aria-invalid="true"{% endif %}>
-            <legend class="field__label"><span class="n" aria-hidden="true">02</span>What Needs Fixing?</legend>
-            <p class="field__hint" id="category-hint">Pick the closest match. Not sure? Choose Other.</p>
+            <legend class="field__label"><span class="n" aria-hidden="true">02</span>{{ t('What Needs Fixing?') }}</legend>
+            <p class="field__hint" id="category-hint">{{ t('Pick the closest match. Not sure? Choose Other.') }}</p>
             <div class="choices__grid">
               {% for c in categories %}
                 <label class="choice">
                   <input type="radio" name="category" value="{{ c }}" {% if values.category == c %}checked{% endif %}>
-                  <span class="choice__body"><i class="ph ph-{{ category_icons.get(c, 'dots-three-outline') }}" aria-hidden="true"></i><span class="choice__text">{{ c }}</span><i class="ph ph-check-circle choice__check" aria-hidden="true"></i></span>
+                  <span class="choice__body"><i class="ph ph-{{ category_icons.get(c, 'dots-three-outline') }}" aria-hidden="true"></i><span class="choice__text">{{ t(c) }}</span><i class="ph ph-check-circle choice__check" aria-hidden="true"></i></span>
                 </label>
               {% endfor %}
             </div>
           </fieldset>
-          {% if errors.category %}<p class="field__error" id="category-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ errors.category }}</p>{% endif %}
+          {% if errors.category %}<p class="field__error" id="category-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ t(errors.category) }}</p>{% endif %}
         </div>
 
         <div class="field" data-field="description">
-          <label class="field__label" for="description"><span class="n" aria-hidden="true">03</span>Describe the Problem</label>
-          <p class="field__hint" id="description-hint">What you see, when it started, and whether it’s unsafe.</p>
+          <label class="field__label" for="description"><span class="n" aria-hidden="true">03</span>{{ t('Describe the Problem') }}</label>
+          <p class="field__hint" id="description-hint">{{ t('What you see, when it started, and whether it’s unsafe.') }}</p>
           <textarea id="description" name="description" rows="4" maxlength="2000" autocomplete="off" data-counter="description-count"
-            placeholder="e.g. The light at the back of the room flickers, then goes off…"
+            placeholder="{{ t('e.g. The light at the back of the room flickers, then goes off…') }}"
             aria-describedby="description-hint{% if errors.description %} description-error{% endif %}" {% if errors.description %}aria-invalid="true"{% endif %}>{{ values.description or '' }}</textarea>
           <div class="field__foot">
-            {% if errors.description %}<p class="field__error" id="description-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ errors.description }}</p>{% endif %}
+            {% if errors.description %}<p class="field__error" id="description-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ t(errors.description) }}</p>{% endif %}
             <span class="field__count" id="description-count" aria-hidden="true">{{ (values.description or '') | length }} / 2000</span>
           </div>
         </div>
 
         <div class="field" data-field="photo">
-          <label class="field__label" for="photo"><span class="n" aria-hidden="true">04</span>Add a Photo</label>
-          <p class="field__hint" id="photo-why">One clear photo helps staff find the fault and bring the right tools.</p>
+          <label class="field__label" for="photo"><span class="n" aria-hidden="true">04</span>{{ t('Add a Photo') }}</label>
+          <p class="field__hint" id="photo-why">{{ t('One clear photo helps staff find the fault and bring the right tools.') }}</p>
           <div class="drop{% if errors.photo %} is-invalid{% endif %}">
             <input id="photo" name="photo" type="file" accept="image/jpeg,image/png"
               aria-describedby="photo-why photo-hint{% if errors.photo %} photo-error{% endif %}" {% if errors.photo %}aria-invalid="true"{% endif %}>
             <span class="drop__icon" aria-hidden="true"><i class="ph ph-camera"></i></span>
-            <span class="drop__text" data-file-label>Choose a Photo or Drop It Here</span>
-            <span class="drop__hint" id="photo-hint">JPEG or PNG, up to 5&nbsp;MB</span>
+            <span class="drop__text" data-file-label>{{ t('Choose a Photo or Drop It Here') }}</span>
+            <span class="drop__hint" id="photo-hint">{{ t('JPEG or PNG, up to 5 MB') }}</span>
           </div>
-          {% if errors.photo %}<p class="field__error" id="photo-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ errors.photo }}</p>{% endif %}
+          {% if errors.photo %}<p class="field__error" id="photo-error"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ t(errors.photo) }}</p>{% endif %}
         </div>
 
         <div class="form__submit">
-          <button type="submit" class="btn btn--primary btn--lg btn--block"><span data-btn-label>Send Report</span><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i></button>
-          <p class="form__note"><i class="ph ph-lock-simple" aria-hidden="true"></i>Your photo is shown only to maintenance staff.</p>
+          <button type="submit" class="btn btn--primary btn--lg btn--block"><span data-btn-label>{{ t('Send Report') }}</span><i class="ph ph-paper-plane-tilt" aria-hidden="true"></i></button>
+          <p class="form__note"><i class="ph ph-lock-simple" aria-hidden="true"></i>{{ t('Your photo is shown only to maintenance staff.') }}</p>
         </div>
       </form>
     </div>
@@ -186,42 +193,42 @@
 <section class="chapter" id="how" data-chapter aria-labelledby="how-title">
   <div class="wrap">
     <header class="chapter__head" data-reveal>
-      <p class="pill"><span class="pill__dot" aria-hidden="true"></span>02 · Track</p>
-      <h2 id="how-title">Follow It From Open to Fixed</h2>
-      <p>Every report moves through 3 stages. Your private link shows each change as staff make it.</p>
+      <p class="pill"><span class="pill__dot" aria-hidden="true"></span>02 · {{ t('Track') }}</p>
+      <h2 id="how-title">{{ t('Follow It From Open to Fixed') }}</h2>
+      <p>{{ t('Every report moves through 3 stages. Your private link shows each change as staff make it.') }}</p>
     </header>
 
     {% set stages = [
-      ('open', 'Open', 'Staff get your report', 'It lands on the maintenance dashboard straight away, with your photo.', ['Shown to every maintenance staff member', 'Your photo opens full size for them', 'You get your private tracking link'], 'Block C, Room 204', 'Lighting · Sent just now'),
-      ('in-progress', 'In Progress', 'Someone is on it', 'Staff mark it In Progress when the repair starts, so you know it’s being handled.', ['Updated from the staff dashboard', 'Your link shows the change on reload', 'No emails or app to install'], 'Library level 2, study pods', 'Air conditioning · Changed 2 hours ago'),
-      ('resolved', 'Resolved', 'Fixed & closed', 'Once the work is done, staff mark it Resolved and your link shows it’s fixed.', ['The full history stays on your link', 'Something still wrong? Send a new report', 'Every report is kept for the staff record'], 'Lecture theatre 3', 'Furniture · Resolved yesterday'),
+      ('open', 'Open', 'Staff get your report', 'It lands on the maintenance dashboard straight away, with your photo.', ['Shown to every maintenance staff member', 'Your photo opens full size for them', 'You get your private tracking link'], 'Block C, Room 204', 'Lighting', 'Sent just now'),
+      ('in-progress', 'In Progress', 'Someone is on it', 'Staff mark it In Progress when the repair starts, so you know it’s being handled.', ['Updated from the staff dashboard', 'Your link shows the change on reload', 'No emails or app to install'], 'Library level 2, study pods', 'Air conditioning', 'Changed 2 hours ago'),
+      ('resolved', 'Resolved', 'Fixed & closed', 'Once the work is done, staff mark it Resolved and your link shows it’s fixed.', ['The full history stays on your link', 'Something still wrong? Send a new report', 'Every report is kept for the staff record'], 'Lecture theatre 3', 'Furniture', 'Resolved yesterday'),
     ] %}
     <div class="stages" data-stages>
-      <div class="stages__tabs" role="tablist" aria-label="Report stages">
-        {% for key, name, title, text, points, loc, meta in stages %}
+      <div class="stages__tabs" role="tablist" aria-label="{{ t('Report stages') }}">
+        {% for key, name, title, text, points, loc, cat, when in stages %}
           <button type="button" class="stage-tab" role="tab" id="tab-{{ key }}" aria-controls="panel-{{ key }}" aria-selected="{{ 'true' if loop.first else 'false' }}" {% if not loop.first %}tabindex="-1"{% endif %} data-stage="{{ key }}">
             <span class="stage-tab__bar" aria-hidden="true"></span>
             <span class="stage-tab__top"><span class="dot dot--{{ key }}" aria-hidden="true"></span>0{{ loop.index }}</span>
-            <span class="stage-tab__title">{{ name }}</span>
-            <span class="stage-tab__text">{{ title }}</span>
+            <span class="stage-tab__title">{{ t(name) }}</span>
+            <span class="stage-tab__text">{{ t(title) }}</span>
           </button>
         {% endfor %}
       </div>
       <div class="stages__panels">
-        {% for key, name, title, text, points, loc, meta in stages %}
+        {% for key, name, title, text, points, loc, cat, when in stages %}
           <div class="stage-panel" role="tabpanel" id="panel-{{ key }}" aria-labelledby="tab-{{ key }}" tabindex="0">
             <div class="stage-panel__copy">
-              <h3>{{ title | capitalize | title }}</h3>
-              <p>{{ text }}</p>
+              <h3>{{ t(title) | capitalize | title if lang == 'en' else t(title) }}</h3>
+              <p>{{ t(text) }}</p>
               <ul>
-                {% for p in points %}<li><i class="ph ph-check" aria-hidden="true"></i>{{ p }}</li>{% endfor %}
+                {% for p in points %}<li><i class="ph ph-check" aria-hidden="true"></i>{{ t(p) }}</li>{% endfor %}
               </ul>
             </div>
-            <div class="mini" role="img" aria-label="Example tracking page showing {{ name }}">
+            <div class="mini" role="img" aria-label="{{ t('Example tracking page showing {status}', status=t(name)) }}">
               <div aria-hidden="true">
-                <div class="mini__top"><span class="mono-label">Report #24 · Example</span><span class="status status--{{ key }}">{{ name }}</span></div>
+                <div class="mini__top"><span class="mono-label">{{ t('Report #{id}', id=24) }} · {{ t('Example') }}</span><span class="status status--{{ key }}">{{ t(name) }}</span></div>
                 <p class="mini__loc">{{ loc }}</p>
-                <p class="mini__meta">{{ meta }}</p>
+                <p class="mini__meta">{{ t(cat) }} · {{ t(when) }}</p>
                 {{ progress(loop.index0) }}
               </div>
             </div>
@@ -236,41 +243,41 @@
 <section class="chapter" id="why" data-chapter aria-labelledby="why-title">
   <div class="wrap">
     <header class="chapter__head" data-reveal>
-      <p class="pill"><span class="pill__dot" aria-hidden="true"></span>03 · Why It Works</p>
-      <h2 id="why-title">Small Details That Get Things Fixed Faster</h2>
+      <p class="pill"><span class="pill__dot" aria-hidden="true"></span>03 · {{ t('Why It Works') }}</p>
+      <h2 id="why-title">{{ t('Small Details That Get Things Fixed Faster') }}</h2>
     </header>
     <ul class="bento" role="list">
       <li class="tile tile--photo" data-reveal style="--i:0">
-        <img src="{{ grounds.src }}" alt="{{ grounds.alt }}" width="1920" height="1280" loading="lazy">
+        <img src="{{ grounds.src }}" alt="{{ t(grounds.alt) }}" width="1920" height="1280" loading="lazy">
         <div class="tile__caption">
-          <h3>Made for Sunway University</h3>
-          <p>From lecture theatres to the library, every corner of campus in one place.</p>
+          <h3>{{ t('Made for Sunway University') }}</h3>
+          <p>{{ t('From lecture theatres to the library, every corner of campus in one place.') }}</p>
         </div>
       </li>
       <li class="tile" data-reveal style="--i:1">
-        <span class="tile__tag">Students</span>
+        <span class="tile__tag">{{ t('Students') }}</span>
         <span class="tile__icon" aria-hidden="true"><i class="ph ph-user-circle-dashed"></i></span>
-        <h3>No Account Needed</h3>
-        <p>Report in under a minute from your phone. No sign-up, no password to remember.</p>
+        <h3>{{ t('No Account Needed') }}</h3>
+        <p>{{ t('Report in under a minute from your phone. No sign-up, no password to remember.') }}</p>
       </li>
       <li class="tile" data-reveal style="--i:2">
-        <span class="tile__tag">Privacy</span>
+        <span class="tile__tag">{{ t('Privacy') }}</span>
         <span class="tile__icon" aria-hidden="true"><i class="ph ph-lock-simple"></i></span>
-        <h3>Photos Stay Private</h3>
-        <p>Only signed-in maintenance staff can open the photo you send.</p>
+        <h3>{{ t('Photos Stay Private') }}</h3>
+        <p>{{ t('Only signed-in maintenance staff can open the photo you send.') }}</p>
       </li>
       <li class="tile" data-reveal style="--i:3">
-        <span class="tile__tag">Tracking</span>
+        <span class="tile__tag">{{ t('Tracking') }}</span>
         <span class="tile__icon" aria-hidden="true"><i class="ph ph-link-simple"></i></span>
-        <h3>Your Own Tracking Link</h3>
-        <p>Each report gets a long random link that only you hold.</p>
+        <h3>{{ t('Your Own Tracking Link') }}</h3>
+        <p>{{ t('Each report gets a long random link that only you hold.') }}</p>
         <span class="tile__link" translate="no" aria-hidden="true">/track/3f9a1c…7e2d04</span>
       </li>
       <li class="tile" data-reveal style="--i:4">
-        <span class="tile__tag">Staff</span>
+        <span class="tile__tag">{{ t('Staff') }}</span>
         <span class="tile__icon" aria-hidden="true"><i class="ph ph-squares-four"></i></span>
-        <h3>One Dashboard for Staff</h3>
-        <p>Every report, its photo and its status, filtered by Open, In Progress or Resolved.</p>
+        <h3>{{ t('One Dashboard for Staff') }}</h3>
+        <p>{{ t('Every report, its photo and its status, filtered by Open, In Progress or Resolved.') }}</p>
       </li>
     </ul>
   </div>
@@ -280,11 +287,11 @@
 <section class="closer" aria-labelledby="closer-title">
   <div class="closer__band" data-reveal>
     <span class="closer__rays" aria-hidden="true"></span>
-    <h2 id="closer-title">Spotted Something Broken?</h2>
-    <p>Tell maintenance now. It takes 4 short steps and you can track it until it’s fixed.</p>
+    <h2 id="closer-title">{{ t('Spotted Something Broken?') }}</h2>
+    <p>{{ t('Tell maintenance now. It takes 4 short steps and you can track it until it’s fixed.') }}</p>
     <div class="btn-row">
-      <a class="btn btn--primary btn--lg" href="#report">Report a Fault<i class="ph ph-arrow-right arrow" aria-hidden="true"></i></a>
-      <button type="button" class="btn btn--ghost btn--lg motion-toggle" data-motion-toggle aria-pressed="false"><i class="ph ph-pause" aria-hidden="true"></i><i class="ph ph-play" aria-hidden="true"></i><span data-motion-label>Pause Animations</span></button>
+      <a class="btn btn--primary btn--lg" href="#report">{{ t('Report a Fault') }}<i class="ph ph-arrow-right arrow" aria-hidden="true"></i></a>
+      <button type="button" class="btn btn--ghost btn--lg motion-toggle" data-motion-toggle aria-pressed="false"><i class="ph ph-pause" aria-hidden="true"></i><i class="ph ph-play" aria-hidden="true"></i><span data-motion-label>{{ t('Pause Animations') }}</span></button>
     </div>
   </div>
 </section>

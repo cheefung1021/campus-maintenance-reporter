@@ -32,7 +32,7 @@
   --ring: 0 0 0 3px color-mix(in srgb, var(--focus) 30%, transparent);
   --shadow: 0 1px 2px rgb(11 37 64 / .04), 0 8px 24px -12px rgb(11 37 64 / .12);
   --shadow-lg: 0 2px 4px rgb(11 37 64 / .04), 0 24px 64px -24px rgb(11 37 64 / .22);
-  --font: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font: "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --display: "DM Sans", var(--font);
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
   --r-sm: 4px; --r: 6px; --r-lg: 12px; --r-xl: 20px;
@@ -663,3 +663,27 @@ html.is-paused .live::after, html.is-paused .stage-tab__bar { animation-play-sta
   .motion-toggle { display: none; }
 }
 @media (max-width: 560px) { .choices__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- language menu ---------- */
+.lang { position: relative; }
+.lang > summary { list-style: none; cursor: pointer; gap: 6px; }
+.lang > summary::-webkit-details-marker { display: none; }
+.lang > summary span { font-weight: 500; }
+.lang__menu { position: absolute; right: 0; top: calc(100% + 8px); z-index: 60; min-width: 190px; margin: 0; padding: 6px; list-style: none;
+  background: var(--card); border: 1px solid var(--line-2); border-radius: var(--r-lg); box-shadow: var(--shadow-lg); }
+.lang__menu a { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; padding: 8px 12px;
+  border-radius: var(--r); color: var(--ink-2); text-decoration: none; font-size: 15px; }
+.lang__menu a:hover { background: var(--panel); }
+.lang__menu a:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+.lang__menu a i { opacity: 0; color: var(--ink); }
+.lang__menu a[aria-current="true"] { font-weight: 600; color: var(--ink); }
+.lang__menu a[aria-current="true"] i { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .lang[open] .lang__menu { animation: rise 180ms var(--ease) both; }
+}
+
+/* ---------- Chinese: CJK needs no tight tracking, a little more line height, and no forced Title Case widths */
+:lang(zh) h1, :lang(zh) h2, :lang(zh) h3 { letter-spacing: 0; line-height: 1.25; }
+:lang(zh) .hero h1 { line-height: 1.18; }
+:lang(zh) .mono-label, :lang(zh) .pill, :lang(zh) .tile__tag { letter-spacing: .02em; }
+:lang(zh) body { line-height: 1.7; }
