@@ -1,20 +1,31 @@
 {% from "_mark.html" import mark %}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{{ title }} · Campus Maintenance Reporter</title>
   <meta name="description" content="Report a broken light, air conditioner or other campus fault with a photo, and follow it until it is fixed.">
-  <meta name="theme-color" content="#f6f4ef">
+  <meta name="theme-color" content="#f4f9fc" id="theme-color">
+  <script>
+    /* Before first paint: theme (saved choice, else the system setting), JS flag, saved motion pause. */
+    (function () {
+      var d = document.documentElement, t = null, m = null;
+      try { t = localStorage.getItem('theme'); m = localStorage.getItem('motion'); } catch (e) {}
+      if (t !== 'light' && t !== 'dark') t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      d.setAttribute('data-theme', t);
+      document.getElementById('theme-color').setAttribute('content', t === 'dark' ? '#0a1420' : '#f4f9fc');
+      d.classList.add('js');
+      if (m === 'paused') d.classList.add('is-paused');
+    })();
+  </script>
   <link rel="icon" href="{{ url_for('static', filename='logo/' ~ logo ~ '.svg') }}" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://unpkg.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/fill/style.css">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500&family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css">
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-  <script>document.documentElement.classList.add('js');</script>
   <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
@@ -22,22 +33,26 @@
   <header class="nav">
     <div class="wrap nav__row">
       <a class="brand" href="{{ url_for('staff.dashboard') if staff_name else url_for('public.report_form') }}" translate="no">
-        <span class="brand__mark">{{ mark(logo, 22) }}</span><span class="brand__name">Campus Maintenance Reporter</span>
+        <span class="brand__mark">{{ mark(logo, 18) }}</span><span class="brand__name">Campus Maintenance Reporter</span>
       </a>
       <nav class="nav__links" aria-label="Main">
         {% if staff_name %}
           <a class="nav__link" href="{{ url_for('staff.dashboard') }}" {% if request.endpoint == 'staff.dashboard' %}aria-current="page"{% endif %}>Reports</a>
+          <button type="button" class="btn btn--quiet btn--icon theme-toggle" data-theme-toggle aria-label="Switch to Dark Theme"><i class="ph ph-moon" aria-hidden="true"></i><i class="ph ph-sun" aria-hidden="true"></i></button>
           <form method="post" action="{{ url_for('staff.logout') }}">
             <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
             <button type="submit" class="btn btn--ghost btn--sm">Sign Out <span class="nav__user" translate="no">{{ staff_name }}</span></button>
           </form>
         {% else %}
+          <a class="nav__link nav__link--hide-sm" href="{{ url_for('public.report_form') }}#how">How It Works</a>
           <a class="nav__link" href="{{ url_for('staff.login') }}" {% if request.endpoint == 'staff.login' %}aria-current="page"{% endif %}>Staff Sign In</a>
+          <button type="button" class="btn btn--quiet btn--icon theme-toggle" data-theme-toggle aria-label="Switch to Dark Theme"><i class="ph ph-moon" aria-hidden="true"></i><i class="ph ph-sun" aria-hidden="true"></i></button>
           <a class="btn btn--primary btn--sm nav__cta" href="{{ url_for('public.report_form') }}#report">Report a Fault</a>
         {% endif %}
       </nav>
     </div>
   </header>
+
   <main id="main" tabindex="-1">
     {% block full %}
     <div class="wrap page">
@@ -45,11 +60,32 @@
     </div>
     {% endblock %}
   </main>
+
   <footer class="site-footer">
-    <div class="wrap site-footer__row">
-      <span class="brand brand--small" translate="no"><span class="brand__mark">{{ mark(logo, 16) }}</span>Campus Maintenance Reporter</span>
-      <span>CSC3074 Cloud Computing project, 2026</span>
-      <span class="site-footer__credit">{{ photo_credit }}</span>
+    <div class="wrap">
+      <div class="site-footer__grid">
+        <div class="site-footer__brand">
+          <span class="brand" translate="no"><span class="brand__mark">{{ mark(logo, 18) }}</span>Campus Maintenance Reporter</span>
+          <p>Report a campus fault with a photo and follow it until it’s fixed.</p>
+        </div>
+        <div>
+          <h2>Students</h2>
+          <ul>
+            <li><a href="{{ url_for('public.report_form') }}#report">Report a Fault</a></li>
+            <li><a href="{{ url_for('public.report_form') }}#how">How It Works</a></li>
+          </ul>
+        </div>
+        <div>
+          <h2>Maintenance</h2>
+          <ul>
+            <li><a href="{{ url_for('staff.login') if not staff_name else url_for('staff.dashboard') }}">{{ 'Staff Sign In' if not staff_name else 'Reports Dashboard' }}</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="site-footer__base">
+        <span>CSC3074 Cloud Computing project, 2026</span>
+        <span>{{ photo_credit }}</span>
+      </div>
     </div>
   </footer>
   <p class="sr-only" id="live" aria-live="polite"></p>

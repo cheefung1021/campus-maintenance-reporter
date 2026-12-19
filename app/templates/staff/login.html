@@ -1,28 +1,25 @@
 {% extends "base.html" %}
+{% from "_mark.html" import mark %}
 {% block content %}
-{% set hall = photo('hall') %}
-<div class="login">
-  <div class="login__main">
-    <header class="page-head" data-intro="0">
+<div class="signin">
+  <form method="post" action="{{ url_for('staff.login') }}" class="signin__card" novalidate data-busy-label="Signing In…" data-in style="--d:0">
+    <span class="brand__mark" aria-hidden="true">{{ mark(logo, 22) }}</span>
+    <div class="page-head" style="margin:0">
       <p class="mono-label">Maintenance staff</p>
       <h1>Staff Sign In</h1>
-      <p class="lead">See every report and its photo, and move each one from Open to Resolved.</p>
-    </header>
-    <form method="post" action="{{ url_for('staff.login') }}" class="card form" novalidate data-busy-label="Signing In…" data-intro="1">
-      {% if error %}<p class="alert alert--error" role="alert"><i class="ph-fill ph-warning-circle" aria-hidden="true"></i>{{ error }}</p>{% endif %}
-      <div class="field">
-        <label class="field__label" for="username">Username</label>
-        <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ username }}" {% if error %}aria-invalid="true"{% endif %}>
-      </div>
-      <div class="field">
-        <label class="field__label" for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" {% if error %}aria-invalid="true"{% endif %}>
-      </div>
-      <button type="submit" class="btn btn--primary btn--lg btn--block"><span data-btn-label>Sign In</span></button>
-    </form>
-  </div>
-  <figure class="login__photo" data-intro="2">
-    <img src="{{ hall.src }}" alt="{{ hall.alt }}" width="1600" height="1067" loading="lazy">
-  </figure>
+      <p class="muted">See every report and its photo, and move each one from Open to Resolved.</p>
+    </div>
+    {% if error %}<p class="alert alert--error" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ error }}</p>{% endif %}
+    <div class="field">
+      <label class="field__label" for="username">Username</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ username }}" placeholder="e.g. staff1…" {% if error %}aria-invalid="true"{% endif %}>
+    </div>
+    <div class="field">
+      <label class="field__label" for="password">Password</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" {% if error %}aria-invalid="true"{% endif %}>
+    </div>
+    <button type="submit" class="btn btn--ink btn--lg btn--block"><span data-btn-label>Sign In</span><i class="ph ph-arrow-right arrow" aria-hidden="true"></i></button>
+    <p class="signin__foot">Not staff? <a class="link" href="{{ url_for('public.report_form') }}#report">Report a fault instead</a></p>
+  </form>
 </div>
 {% endblock %}

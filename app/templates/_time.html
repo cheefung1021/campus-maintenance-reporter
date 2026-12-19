@@ -1,0 +1,4 @@
+{# A date from the database (UTC). The server text is Malaysia time; app.js re-formats it with Intl.DateTimeFormat. #}
+{% macro when(value) -%}
+{%- if value -%}<time datetime="{{ value.strftime('%Y-%m-%dT%H:%M:%SZ') }}" data-local>{{ value | datetime }}</time>{%- endif -%}
+{%- endmacro %}
