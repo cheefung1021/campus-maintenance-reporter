@@ -1,35 +1,56 @@
 {% extends "base.html" %}
+{% from "_time.html" import when %}
 {% block content %}
-<div class="page-head page-head--row">
-  <h1>Reports</h1>
-  <p class="muted">Pick a card to filter the list.</p>
-</div>
-<nav class="stats" aria-label="Filter by status">
-  <a href="{{ url_for('staff.dashboard') }}" class="stat" {% if not status_filter %}aria-current="true"{% endif %}>
-    <span class="stat__label">All reports</span><span class="stat__num">{{ counts.values() | sum }}</span></a>
+{% set total = counts.values() | sum %}
+<header class="dash-head" data-in style="--d:0">
+  <div class="page-head" style="margin:0">
+    <p class="mono-label">{{ t('Maintenance desk') }}</p>
+    <h1>{{ t('Reports') }}</h1>
+  </div>
+  <p class="muted">{{ t('Pick a card to filter the list.') }}</p>
+</header>
+
+<nav class="stats" aria-label="{{ t('Filter by status') }}" data-in style="--d:1">
+  <a href="{{ url_for('staff.dashboard') }}" class="stat stat--all" {% if not status_filter %}aria-current="true"{% endif %} style="--share:1">
+    <span class="stat__label"><i class="ph ph-tray" aria-hidden="true"></i>{{ t('All Reports') }}</span>
+    <span class="stat__num" data-count>{{ total }}</span>
+    <span class="stat__bar" aria-hidden="true"></span>
+  </a>
   {% for s in statuses %}
-  <a href="{{ url_for('staff.dashboard', status=s) }}" class="stat stat--{{ s | lower | replace(' ', '-') }}" {% if status_filter == s %}aria-current="true"{% endif %}>
-    <span class="stat__label">{{ s }}</span><span class="stat__num">{{ counts[s] }}</span></a>
+  {% set k = s | lower | replace(' ', '-') %}
+  <a href="{{ url_for('staff.dashboard', status=s) }}" class="stat stat--{{ k }}" {% if status_filter == s %}aria-current="true"{% endif %} style="--share:{{ (counts[s] / total) if total else 0 }}">
+    <span class="stat__label"><span class="dot dot--{{ k }}" aria-hidden="true"></span>{{ t(s) }}</span>
+    <span class="stat__num" data-count>{{ counts[s] }}</span>
+    <span class="stat__bar" aria-hidden="true"></span>
+  </a>
   {% endfor %}
 </nav>
 
 {% if not reports %}
-  <p class="empty">No {{ status_filter | lower if status_filter else '' }} reports yet.</p>
+  <div class="table-card empty" data-in style="--d:2">
+    <span class="empty__icon" aria-hidden="true"><i class="ph ph-tray"></i></span>
+    <h2 class="h-sm">{{ t('No {status} Reports Yet', status=t(status_filter)) if status_filter else t('No Reports Yet') }}</h2>
+    <p class="muted">{{ t('New reports from students appear here as soon as they’re sent.') }}</p>
+    {% if status_filter %}<a class="btn btn--ghost btn--sm" href="{{ url_for('staff.dashboard') }}">{{ t('Show All Reports') }}</a>{% endif %}
+  </div>
 {% else %}
-  <table class="table">
-    <thead><tr><th>ID</th><th>Location</th><th>Kind</th><th>Status</th><th>Sent</th><th>Last changed</th></tr></thead>
-    <tbody>
-      {% for r in reports %}
-        <tr>
-          <td class="id cell-id">#{{ r.id }}</td>
-          <td class="cell-loc"><a class="row-link" href="{{ url_for('staff.report_detail', report_id=r.id) }}">{{ r.location }}</a></td>
-          <td class="cell-kind"><span class="kind"><i class="ph-fill ph-{{ category_icons.get(r.category, 'dots-three-outline') }}" aria-hidden="true"></i>{{ r.category }}</span></td>
-          <td class="cell-status"><span class="status status--{{ r.status | lower | replace(' ', '-') }}">{{ r.status }}</span></td>
-          <td class="date cell-sent">{{ r.created_at | datetime }}</td>
-          <td class="date cell-updated">{{ r.updated_at | datetime }}</td>
-        </tr>
-      {% endfor %}
-    </tbody>
-  </table>
+  <div class="table-card" data-in style="--d:2">
+    <table class="table">
+      <caption class="sr-only">{{ t('{status} reports, newest first', status=t(status_filter)) if status_filter else t('All reports, newest first') }}</caption>
+      <thead><tr><th scope="col">{{ t('ID') }}</th><th scope="col">{{ t('Location') }}</th><th scope="col">{{ t('Kind') }}</th><th scope="col">{{ t('Status') }}</th><th scope="col">{{ t('Sent') }}</th><th scope="col">{{ t('Last Changed') }}</th></tr></thead>
+      <tbody>
+        {% for r in reports %}
+          <tr style="--i:{{ loop.index0 }}">
+            <td class="cell-id">#{{ r.id }}</td>
+            <td class="cell-loc"><a class="row-link" href="{{ url_for('staff.report_detail', report_id=r.id) }}">{{ r.location }}</a></td>
+            <td class="cell-kind"><span class="kind"><i class="ph ph-{{ category_icons.get(r.category, 'dots-three-outline') }}" aria-hidden="true"></i>{{ t(r.category) }}</span></td>
+            <td class="cell-status"><span class="status status--{{ r.status | lower | replace(' ', '-') }}">{{ t(r.status) }}</span></td>
+            <td class="cell-sent"><span class="cell-name">{{ t('Sent') }} </span>{{ when(r.created_at) }}</td>
+            <td class="cell-updated"><span class="cell-name">{{ t('Changed') }} </span>{{ when(r.updated_at) }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
 {% endif %}
 {% endblock %}

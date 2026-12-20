@@ -1,27 +1,25 @@
 {% extends "base.html" %}
+{% from "_mark.html" import mark %}
 {% block content %}
-{% set hall = photo('hall') %}
-<div class="split split--login">
-  <div>
-    <div class="page-head">
-      <h1>Staff sign in</h1>
-      <p class="lead">See every report and its photo, and move each one from Open to Resolved.</p>
+<div class="signin">
+  <form method="post" action="{{ url_for('staff.login') }}" class="signin__card" novalidate data-busy-label="{{ t('Signing In…') }}" data-in style="--d:0">
+    <span class="brand__mark" aria-hidden="true">{{ mark(logo, 22) }}</span>
+    <div class="page-head" style="margin:0">
+      <p class="mono-label">{{ t('Maintenance staff') }}</p>
+      <h1>{{ t('Staff Sign In') }}</h1>
+      <p class="muted">{{ t('See every report and its photo, and move each one from Open to Resolved.') }}</p>
     </div>
-    <form method="post" action="{{ url_for('staff.login') }}" class="form panel" novalidate>
-      {% if error %}<p class="form__status" role="status">{{ error }}</p>{% endif %}
-      <div class="field">
-        <label for="username">Username</label>
-        <input id="username" name="username" autocomplete="username" value="{{ username }}" {% if error %}aria-invalid="true"{% endif %}>
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" {% if error %}aria-invalid="true"{% endif %}>
-      </div>
-      <button type="submit" class="btn btn--primary btn--block">Sign in</button>
-    </form>
-  </div>
-  <figure class="side-photo">
-    <img src="{{ hall.src }}" alt="{{ hall.alt }}" width="1600" height="1067" loading="lazy">
-  </figure>
+    {% if error %}<p class="alert alert--error" role="alert"><i class="ph ph-warning-circle" aria-hidden="true"></i>{{ t(error) }}</p>{% endif %}
+    <div class="field">
+      <label class="field__label" for="username">{{ t('Username') }}</label>
+      <input id="username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" value="{{ username }}" placeholder="{{ t('e.g. staff1…') }}" {% if error %}aria-invalid="true"{% endif %}>
+    </div>
+    <div class="field">
+      <label class="field__label" for="password">{{ t('Password') }}</label>
+      <input id="password" name="password" type="password" autocomplete="current-password" {% if error %}aria-invalid="true"{% endif %}>
+    </div>
+    <button type="submit" class="btn btn--ink btn--lg btn--block"><span data-btn-label>{{ t('Sign In') }}</span><i class="ph ph-arrow-right arrow" aria-hidden="true"></i></button>
+    <p class="signin__foot">{{ t('Not staff?') }} <a class="link" href="{{ url_for('public.report_form') }}#report">{{ t('Report a fault instead') }}</a></p>
+  </form>
 </div>
 {% endblock %}

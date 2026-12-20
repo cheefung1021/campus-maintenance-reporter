@@ -63,6 +63,10 @@ def create_app():
     app.register_blueprint(public_bp)
     app.register_blueprint(staff_bp)
 
+    from . import i18n
+
+    i18n.init_app(app)
+
     @app.errorhandler(404)
     def not_found(_e):
         return render_template("not_found.html", title="Not found"), 404
