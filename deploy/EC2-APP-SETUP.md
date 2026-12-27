@@ -20,7 +20,9 @@ You need these from the other parts first:
 | Password of the `campus_app` MySQL user | Yi Hern (RDS) | Step 5 |
 | S3 bucket name (bucket in us-east-1) | Yi Hern (S3) | Step 5 |
 
-The app gets its AWS access (S3) from the instance profile **LabInstanceProfile**, so no access keys go on the instance.
+Use **LabInstanceProfile** (LabRole) for S3, Session Manager, CloudWatch Logs and Parameter Store. The builder needs permission to save the configuration. Application instances need `ssm:GetParameter` for `/campus-reporter/env` and permission to decrypt it with the associated KMS key. Keep AWS access keys off the instances.
+
+Before launching private instances, check the S3 gateway endpoint and the **ssm**, **ssmmessages** and **logs** interface endpoints in both private application subnets. Enable private DNS on the interface endpoints and allow TCP 443 from `campus-app-sg` to `campus-vpce-sg`. Recreate any endpoints removed during lab cleanup. See [AWS configuration files](../infra/README.md).
 
 ---
 
@@ -34,12 +36,12 @@ EC2 → **Launch instance**:
 | AMI | Amazon Linux 2023 AMI (64-bit x86) |
 | Instance type | `t3.micro` (or `t2.micro`) |
 | Key pair | `vockey` |
-| Subnet | `campus-public-a`, **Auto-assign public IP: Enable**. The app subnets have no NAT gateway, so `dnf` and `pip` only work here. Only this build instance goes in a public subnet; the Auto Scaling instances run in `campus-app-a` and `campus-app-b` and need no internet, because everything is already installed in the AMI. |
-| Security groups | `campus-app-sg`, plus a temporary group allowing **SSH (22) from My IP** only. Remove the temporary group in step 10. |
+| Subnet | `campus-public-a`, **Auto-assign public IP: Enable**. The app subnets have no NAT gateway, so `dnf` and `pip` only work here. Auto Scaling instances in `campus-app-a` and `campus-app-b` use the AMI and VPC endpoints. |
+| Security groups | `campus-app-sg`. Session Manager requires no inbound SSH rule. |
 | Advanced details → IAM instance profile | `LabInstanceProfile` |
 | User data | leave empty |
 
-**Expected:** the instance is **Running** with **3/3 checks passed** (or 2/2). Connect with **EC2 Instance Connect** (or SSH as `ec2-user`).
+**Expected:** the instance is **Running** with **3/3 checks passed** (or 2/2). Connect with **AWS Systems Manager Session Manager**. Confirm that the SSM Agent is online and that `aws --version` works before imaging.
 
 ---
 
@@ -57,7 +59,7 @@ python3.11 --version
 
 ## 3. Get the code
 
-The repository is private, so `git clone` asks for a GitHub login. Use your GitHub username and a **personal access token** (GitHub → Settings → Developer settings → Fine-grained tokens → only this repository, **Contents: Read-only**). It is not saved on the instance.
+Clone the public repository over HTTPS. No GitHub credentials are required.
 
 ```bash
 sudo git clone https://github.com/cheefung1021/campus-maintenance-reporter.git /opt/campus-reporter
@@ -86,9 +88,9 @@ sudo install -d -o campus -g campus -m 755 /var/log/campus-reporter
 
 ## 5. Create the settings file (.env)
 
-This file is only for testing on the build instance. It is **deleted before the AMI is made** (step 10), so no password or secret is stored in the machine image. Instances launched by Auto Scaling get the same file from the launch template's user data instead.
+Test the settings on the builder. Step 10 saves the complete file as a SecureString in Parameter Store and removes the local copy before imaging. The launch template contains only the retrieval script.
 
-Make a long random secret first. Generate it **once** and keep it privately: the same value goes into the launch template user data in step 10, so every instance has the same one. (If instances had different secrets, staff would be signed out whenever the load balancer sends them to another instance.)
+For a new deployment, generate the Flask signing key once. Reuse the same value across all application instances so staff sessions remain valid when requests move between servers. For an existing deployment, reuse the stored configuration.
 
 ```bash
 python3.11 -c "import secrets; print(secrets.token_hex(32))"
@@ -97,6 +99,7 @@ python3.11 -c "import secrets; print(secrets.token_hex(32))"
 Then create the file:
 
 ```bash
+sudo test -e /opt/campus-reporter/.env || sudo install -o root -g campus -m 0640 /dev/null /opt/campus-reporter/.env
 sudo nano /opt/campus-reporter/.env
 ```
 
@@ -242,49 +245,69 @@ curl -s -w ' %{http_code}\n' http://localhost:8000/health
 
 ---
 
-## 10. Hand over for the AMI
+## 10. Save the configuration and create the AMI
 
-1. Yi Hern's steps install the CloudWatch agent on this same instance (it reads `/var/log/campus-reporter/app.log`). Do that before the AMI.
-2. Remove the settings file and the log from the test, so no secret goes into the image:
+Install and enable the CloudWatch agent on the builder using [the agent configuration](../infra/cloudwatch-agent.json). Confirm it reads `/var/log/campus-reporter/app.log`.
 
-   ```bash
-   sudo systemctl stop campus-reporter
-   sudo rm /opt/campus-reporter/.env
-   sudo truncate -s 0 /var/log/campus-reporter/app.log
-   ls -la /opt/campus-reporter/.env
-   ```
+### Save and verify the settings
 
-   **Expected:** `No such file or directory`.
-3. Remove the temporary SSH security group from the instance.
-4. Create the AMI (Chee Fung): Actions → Image and templates → Create image, name `campus-app-ami-v1`. Then terminate the build instance.
+On the builder, save the tested file as **one SecureString** in us-east-1. Run the first command only for a new parameter. If it already exists, skip creation and verify the existing value. Resolve any mismatch before imaging. Do not overwrite a shared parameter just to build another AMI.
 
-**Launch template user data.** Paste this into the launch template (Advanced details → User data), with the same four values as in step 5. It runs once when each instance first boots, writes `.env`, and starts the app.
+```bash
+sudo aws ssm put-parameter --region us-east-1 --name /campus-reporter/env \
+  --type SecureString --value file:///opt/campus-reporter/.env
+```
+
+Check the decrypted value without printing it. Continue only if the comparison succeeds.
+
+```bash
+sudo /opt/campus-reporter/.venv/bin/python - <<'PY'
+from pathlib import Path
+import boto3
+
+ssm = boto3.client("ssm", region_name="us-east-1")
+value = ssm.get_parameter(Name="/campus-reporter/env", WithDecryption=True)["Parameter"]["Value"]
+if value != Path("/opt/campus-reporter/.env").read_text():
+    raise SystemExit("Configuration mismatch. Stop before imaging.")
+print("Configuration verified.")
+PY
+```
+
+### Prepare the image
+
+Stop the application, remove the builder's local settings and clear the test log. Check that no secret copies, editor backups or credentials remain on the image.
+
+```bash
+sudo systemctl stop campus-reporter
+sudo rm /opt/campus-reporter/.env
+sudo truncate -s 0 /var/log/campus-reporter/app.log
+sudo test ! -e /opt/campus-reporter/.env && echo "Local settings removed."
+```
+
+Create `campus-app-ami-v1` from the builder. Once the AMI is available, stop the builder. Select the AMI in `campus-app-lt`.
+
+### Launch template user data
+
+Use the following example in **Advanced details → User data**. It runs as root on first boot. A failed download stops the script before the settings are installed. Keep shell tracing disabled and never print the decrypted value.
 
 ```bash
 #!/bin/bash
-cat > /opt/campus-reporter/.env <<'EOF'
-PORT=8000
-SECRET_KEY=<same 64-character value as step 5>
-SECURE_COOKIES=false
-DB_HOST=<RDS endpoint>
-DB_PORT=3306
-DB_USER=campus_app
-DB_PASSWORD=<campus_app password>
-DB_NAME=campus_reporter
-STORAGE=s3
-S3_BUCKET=<bucket name>
-AWS_REGION=us-east-1
-PRESIGN_SECONDS=900
-LOGO=bubble
-EOF
-chown root:campus /opt/campus-reporter/.env
-chmod 640 /opt/campus-reporter/.env
+set -euo pipefail
+umask 077
+cd /opt/campus-reporter
+tmp=$(mktemp .env.XXXXXX)
+trap 'rm -f "$tmp"' EXIT
+aws ssm get-parameter --region us-east-1 --name /campus-reporter/env \
+  --with-decryption --query Parameter.Value --output text > "$tmp"
+test -s "$tmp"
+chown root:campus "$tmp"
+chmod 0640 "$tmp"
+mv -f "$tmp" .env
 systemctl restart campus-reporter
+systemctl enable --now amazon-cloudwatch-agent
 ```
 
-Until user data has run, the service fails to start (no `.env`) and systemd keeps retrying every 3 seconds, so the instance only turns healthy once its settings are in place.
-
-User data is not in the AMI or in Git, but anyone in the AWS account with permission to view EC2 instance attributes can read it. In a production account the password would go in Systems Manager Parameter Store or Secrets Manager instead; from the private app subnets that needs an interface VPC endpoint, which this design leaves out to keep costs down.
+On a new private instance, use Session Manager to check `sudo cloud-init status`, `sudo ls -l /opt/campus-reporter/.env` and `systemctl is-active campus-reporter amazon-cloudwatch-agent`. Expect cloud-init to finish, the file to have mode `0640` and owner `root:campus`, and both services to be active. Repeat the local health check in step 8a before testing through the load balancer.
 
 Values for the launch template, target group and Auto Scaling group:
 
@@ -296,7 +319,7 @@ Values for the launch template, target group and Auto Scaling group:
 | Launch template user data | the script above |
 | Auto Scaling subnets | `campus-app-a` and `campus-app-b` (private) |
 | Target group | protocol **HTTP**, port **8000**, health check path **`/health`**, success code **200** |
-| Auto Scaling health check | ELB, so an instance that cannot reach the database is replaced |
+| Auto Scaling health checks | EC2 and ELB, 300-second grace period |
 
 The instances keep no data: reports are in RDS, photos in S3, staff logins in a signed cookie. Any instance can serve any request and can be terminated safely.
 
@@ -324,7 +347,7 @@ Open `http://<load balancer DNS name>/` in a browser. These results also go into
 
 ## Updating the app later
 
-Launch a new build instance from the latest AMI in `campus-public-a` (as in step 1), create `.env` as in step 5, then:
+Launch a new build instance from the latest AMI in `campus-public-a` (as in step 1), restore the existing settings using the retrieval script in step 10, then:
 
 ```bash
 cd /opt/campus-reporter
@@ -347,8 +370,8 @@ Then repeat step 10 (delete `.env`, create a new AMI `campus-app-ami-v2`), point
 | Log says `S3_BUCKET must be set` | `STORAGE=s3` but no bucket name | Fill in `S3_BUCKET` |
 | Report submit gives a 500 error page; log has `AccessDenied` or `NoCredentialsError` | Instance profile missing | Instance → Actions → Security → Modify IAM role → `LabInstanceProfile` |
 | Staff photo does not load | Bucket in another region, or link expired | Bucket must be in us-east-1 and match `AWS_REGION`; reload the page for a fresh link |
-| Staff keep getting signed out | Instances have different `SECRET_KEY`s | All instances must use the same launch template version (same user data) |
-| New instances stay **unhealthy**; `.env` missing | User data did not run or has a typo | Check `/var/log/cloud-init-output.log` on the instance; fix the launch template and start an instance refresh |
+| Staff keep getting signed out | Instances have different `SECRET_KEY`s | Check that every instance loaded the same signing key from Parameter Store without displaying it |
+| New instances stay **unhealthy**; `.env` missing | Configuration retrieval failed | Check cloud-init status, the SSM endpoint and private DNS, TCP 443, the parameter name and the instance profile permissions |
 | Photos upload on the build instance but fail on Auto Scaling instances | App subnets cannot reach S3 | The S3 gateway endpoint must be attached to the route table of `campus-app-a` and `campus-app-b` |
 | Targets **unhealthy** but `curl localhost:8000/health` works | Load balancer cannot reach port 8000 | `campus-app-sg` must allow 8000 from the load balancer's security group; target group port 8000 |
 | `dnf` or `pip install` hangs | Build instance has no internet | Launch it in `campus-public-a` with a public IP (the app subnets have no NAT gateway) |
