@@ -18,7 +18,7 @@ You need **Python 3.10 or newer** and **MySQL 8** (or MariaDB) running on your c
 1. **Get the code and install the packages**
 
    ```bash
-   git clone <repo-url>
+   git clone https://github.com/cheefung1021/campus-maintenance-reporter.git
    cd campus-maintenance-reporter
    python -m venv .venv
    # Windows:      .venv\Scripts\activate
@@ -57,7 +57,7 @@ You need **Python 3.10 or newer** and **MySQL 8** (or MariaDB) running on your c
 
    Open <http://localhost:8000>. Staff sign in at <http://localhost:8000/staff/login>.
 
-## Demo test (Friday)
+## Application Testing Procedure
 
 1. On the home page, submit a report with a JPEG or PNG photo. Copy the tracking link from the confirmation page.
 2. Sign in as staff, open the report, check the photo shows, and change the status from **Open** to **In Progress**.
@@ -82,6 +82,9 @@ You need **Python 3.10 or newer** and **MySQL 8** (or MariaDB) running on your c
 | `LOGO` | Logo mark: `bubble` (default), `pin` or `building` |
 
 ## Running on AWS (EC2)
+See the [EC2 deployment guide](deploy/EC2-APP-SETUP.md) and [AWS configuration files](infra/README.md). The repository is public, so cloning over HTTPS requires no GitHub sign-in.
+
+The builder supplies the application and dependencies in a custom AMI. At first boot, each private EC2 instance retrieves the encrypted `/campus-reporter/env` SecureString from AWS Systems Manager Parameter Store and writes a restricted `.env` file. Keep passwords and the Flask signing key out of Git, the AMI and launch template user data.
 
 - Set `STORAGE=s3`, `S3_BUCKET=<bucket name>`, `AWS_REGION=us-east-1` and `DB_HOST=<RDS endpoint>`. Do **not** put AWS access keys in `.env`. The app uses the EC2 instance profile (LabInstanceProfile in Learner Lab), which needs `s3:PutObject` and `s3:GetObject` on the bucket.
 - Use a production server instead of `python run.py`:
